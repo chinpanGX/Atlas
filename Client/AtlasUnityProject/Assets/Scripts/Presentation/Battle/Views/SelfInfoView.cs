@@ -11,11 +11,22 @@ namespace Atlas.Presentation.Battle
         [SerializeField] private TextMeshProUGUI currentHpText;
         [SerializeField] private TextMeshProUGUI maxHpText;
         [SerializeField] private HpGaugeView hpGauge;
+        [SerializeField] private StatusBadgeView statusBadge;
+        [SerializeField] private TextMeshProUGUI conditionText;
 
         private int displayedHp;
 
+        public void RefreshConditions(SelfInfoDto dto)
+        {
+            statusBadge.Show(dto.Status);
+            // 能力の名前の途中で折り返さないようにする。
+            conditionText.text = $"<nobr>{dto.ConditionLine?.Replace(" ", "</nobr> <nobr>")}</nobr>";
+            conditionText.gameObject.SetActive(!string.IsNullOrEmpty(dto.ConditionLine));
+        }
+
         public void Refresh(SelfInfoDto dto)
         {
+            RefreshConditions(dto);
             nameText.text = dto.PachimonName;
             maxHpText.text = dto.MaxHp.ToString();
             SetHp(dto.CurrentHp);

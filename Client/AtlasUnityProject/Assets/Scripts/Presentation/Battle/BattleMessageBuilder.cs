@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Atlas.Domain;
+using Atlas.MasterData.Enums;
 
 namespace Atlas.Presentation.Battle
 {
@@ -163,7 +165,61 @@ namespace Atlas.Presentation.Battle
             return $"{count}回 当たった!";
         }
 
-        private static string StatName(BattleStat stat) => stat switch
+        // 状態異常の枠に出す短い文字。状態異常が無ければnull。
+        public static string StatusLabel(StatusCondition status) => status switch
+        {
+            StatusCondition.Burn => "やけど",
+            StatusCondition.Paralysis => "まひ",
+            StatusCondition.Poison => "どく",
+            StatusCondition.BadPoison => "もうどく",
+            StatusCondition.Sleep => "ねむり",
+            StatusCondition.Freeze => "こおり",
+            _ => null,
+        };
+
+        // 状態異常の枠は、この種類のタイプの色で塗る。
+        public static PachimonType StatusColorType(StatusCondition status) => status switch
+        {
+            StatusCondition.Burn => PachimonType.Fire,
+            StatusCondition.Paralysis => PachimonType.Electric,
+            StatusCondition.Poison or StatusCondition.BadPoison => PachimonType.Poison,
+            StatusCondition.Sleep => PachimonType.Ghost,
+            StatusCondition.Freeze => PachimonType.Ice,
+            _ => PachimonType.None,
+        };
+
+        // 名前の下に出す、場の1体の能力変化と重ねてかかっているもの。何も無ければ空文字。
+        public static string ConditionLine(BattleConditions conditions, string playerId)
+        {
+            var items = new List<string>();
+            foreach (BattleStat stat in Enum.GetValues(typeof(BattleStat)))
+            {
+                var stage = conditions.Stage(playerId, stat);
+                if (stage != 0)
+                {
+                    items.Add($"{StatName(stat)}{stage:+0;-0}");
+                }
+            }
+
+            if (conditions.Has(playerId, VolatileCondition.Confusion))
+            {
+                items.Add("こんらん");
+            }
+
+            if (conditions.Has(playerId, VolatileCondition.LeechSeed))
+            {
+                items.Add("やどりぎ");
+            }
+
+            if (conditions.Has(playerId, VolatileCondition.Bind))
+            {
+                items.Add("しめつけ");
+            }
+
+            return string.Join(" ", items);
+        }
+
+        public static string StatName(BattleStat stat) => stat switch
         {
             BattleStat.Attack => "こうげき",
             BattleStat.Defense => "ぼうぎょ",

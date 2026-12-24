@@ -11,5 +11,7 @@ namespace Atlas.Presentation.Battle
         public string MatchupText;
         // PPがすべて無くなったときの技。PPと相性を出さず、いつでも選べる。
         public bool IsStruggle;
+        // 長押しで出す説明。わるあがきは効果の行が無いためnull(説明を出さない)。
+        public MoveDetailDto Detail;
     }
 }

@@ -70,6 +70,13 @@ namespace Atlas.Presentation.Battle
             return stageView.PlayAppearAsync(isSelf, isSelf ? stateDto.SelfFigure : stateDto.OpponentFigure, cancellation);
         }
 
+        // 状態異常と能力変化だけを反映する。HPや姿は、それぞれの演出に合わせて動かす。
+        public void RefreshConditions(BattleUIStateDto stateDto)
+        {
+            selfInfoView.RefreshConditions(stateDto.SelfInfo);
+            opponentInfoView.RefreshConditions(stateDto.OpponentInfo);
+        }
+
         public void RefreshCommands(IReadOnlyList<CommandDto> commands)
         {
             commandView.Refresh(commands);

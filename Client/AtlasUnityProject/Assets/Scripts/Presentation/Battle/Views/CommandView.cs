@@ -18,6 +18,7 @@ namespace Atlas.Presentation.Battle
         [SerializeField] private CommonButton backButton;
         // 要素番号がCommandDto.SlotNoに対応する。
         [SerializeField] private MoveCommandView[] moveCommands;
+        [SerializeField] private MoveDetailView moveDetail;
 
         private readonly CompositeDisposable disposables = new();
 
@@ -31,6 +32,12 @@ namespace Atlas.Presentation.Battle
                 moveCommands.Select((view, index) => view.OnClicked.Select(_ => index)).ToArray());
             fightButton.OnClickAsObservable().Subscribe(_ => ShowMovePanel()).AddTo(disposables);
             backButton.OnClickAsObservable().Subscribe(_ => ShowCommandPanel()).AddTo(disposables);
+            foreach (var move in moveCommands)
+            {
+                move.OnDetailRequested.Subscribe(moveDetail.Show).AddTo(disposables);
+            }
+
+            moveDetail.Show(null);
             ShowCommandPanel();
         }
 
