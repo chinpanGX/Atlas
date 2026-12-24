@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <PackageReference Include="MagicOnion.Abstractions" Version="7.11.0" />
+    <!-- MagicOnion 7.11.0が連れてくる3.1.7には脆弱性があるため、修正版を直接参照する。Clientと同じ版にする -->
+    <PackageReference Include="MessagePack" Version="3.1.9" />
   </ItemGroup>
 
   <ItemGroup>
