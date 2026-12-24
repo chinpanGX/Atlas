@@ -104,10 +104,11 @@
       "url": "https://package.openupm.com"
     },
     "com.harumak.unityscreennavigator": {
-      "version": "file:../../../UnityScreenNavigator/Assets/UnityScreenNavigator",
+      "version": "https://github.com/chinpanGX/UnityScreenNavigator.git?path=/Assets/UnityScreenNavigator#v1.8.0-atlas.1",
       "depth": 0,
-      "source": "local",
-      "dependencies": {}
+      "source": "git",
+      "dependencies": {},
+      "hash": "2a44c3ee6fa3e44a95db68d236f5b0075fc0bab1"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

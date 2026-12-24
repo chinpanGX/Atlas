@@ -19,11 +19,6 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      # サブモジュールの URL が SSH なので、CI では鍵の要らない HTTPS で取る(どちらも public)
-      - name: submodules
-        run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git submodule update --init --depth 1 UnityScreenNavigator
       # Docker のサービスが止まっているイメージがあるので、起動しておく
       - name: docker
         run: |
