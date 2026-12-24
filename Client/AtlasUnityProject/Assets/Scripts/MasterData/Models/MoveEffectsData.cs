@@ -16,5 +16,8 @@ namespace Atlas.MasterData.Models
         public int MoveId { get; set; }
         public MoveEffectKind Effect { get; set; }
         public int Param { get; set; }
+        public int Chance { get; set; }
+        public BattleStatKind Stat { get; set; }
+        public MoveConditionKind Condition { get; set; }
     }
 }

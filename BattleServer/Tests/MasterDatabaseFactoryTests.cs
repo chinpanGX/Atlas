@@ -90,7 +90,7 @@ namespace Atlas.BattleServer.Tests
             });
             builder.Append(new[]
             {
-                new MoveEffectsData { MoveEffectId = 1, MoveId = 1, Effect = MoveEffectKind.RaiseCriticalStage, Param = criticalParam },
+                new MoveEffectsData { MoveEffectId = 1, MoveId = 1, Effect = MoveEffectKind.RaiseCriticalStage, Param = criticalParam, Chance = 100 },
             });
 
             var path = Path.GetTempFileName();

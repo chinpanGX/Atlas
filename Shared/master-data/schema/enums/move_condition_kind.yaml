@@ -1,0 +1,35 @@
+enum: MoveConditionKind
+members:
+  - id: 0
+    key: None
+    name: NONE
+  - id: 1
+    key: Burn
+    name: やけど
+  - id: 2
+    key: Paralysis
+    name: まひ
+  - id: 3
+    key: Poison
+    name: どく
+  - id: 4
+    key: BadPoison
+    name: もうどく
+  - id: 5
+    key: Sleep
+    name: ねむり
+  - id: 6
+    key: Freeze
+    name: こおり
+  - id: 7
+    key: Confusion
+    name: こんらん
+  - id: 8
+    key: Flinch
+    name: ひるみ
+  - id: 9
+    key: LeechSeed
+    name: やどりぎ
+  - id: 10
+    key: Bind
+    name: しめつけ
