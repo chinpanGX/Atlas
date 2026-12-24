@@ -5,6 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Rust製のAPIサーバー。クライアント向けのAPIも、BattleServer向けの内部APIも gRPC(tonic + gRPC基盤VolTech gRPCのクレート
 `voltech-grpc-*`)で、同じプロセスの別のポートで出す。プロジェクト全体のルールは[ルートのCLAUDE.md](../CLAUDE.md)。
 
+**このフォルダの手書きのコードは利用者が自分で書く(学習のため)。Claudeは書かない。** 下のルールは、
+利用者への説明と、利用者が書いたコードのレビューに使う。
+
 | 知りたいこと | 読む場所 |
 |---|---|
 | ポート・Layerの順番・ディレクトリの役割・API一覧 | [APIサーバーの構成](../docs/wiki/server/structure.md) |
