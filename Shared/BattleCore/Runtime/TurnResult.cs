@@ -82,6 +82,16 @@ namespace Atlas.BattleCore
     public sealed record HpChangedEvent(
         BattleSideId Side, int PartyIndex, int Amount, int RemainingHp, HpChangeCause Cause) : BattleEvent;
 
+    // Appliedが0なら、上限か下限で変わらなかった。
+    public sealed record StatChangedEvent(
+        BattleSideId Side, int PartyIndex, BattleStat Stat, int Requested, int Applied, int Stage) : BattleEvent;
+
+    public sealed record StatsResetEvent(BattleSideId Side) : BattleEvent;
+
+    public sealed record MoveFailedEvent(BattleSideId Side) : BattleEvent;
+
+    public sealed record MultiHitEvent(BattleSideId TargetSide, int Count) : BattleEvent;
+
     // 行動1つと、その中で起きたこと。
     public sealed record ActionLog(
         BattleSideId Side, BattleActionKind Kind, int? MoveIndex, int? PartySlot, IReadOnlyList<BattleEvent> Events);

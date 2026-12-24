@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Atlas.BattleCore
 {
@@ -18,21 +18,19 @@ namespace Atlas.BattleCore
             // 自身が同ターン中の先行行動で既に瀕死になっている場合は非行動(Skip)扱い。
             if (attackerSide.Active.IsFainted)
             {
-                return (BattleEngine.SkipLog(side, Array.Empty<BattleEvent>()), null);
+                return (BattleEngine.SkipLog(side, System.Array.Empty<BattleEvent>()), null);
             }
 
-            var defenderSideId = state.GetOpponentSideId(side);
-            var defenderSide = state.GetSide(defenderSideId);
             var attacker = attackerSide.Active;
-            var defender = defenderSide.Active;
             var move = attacker.Moves[action.MoveIndex];
 
             var events = new List<BattleEvent>();
             var log = new ActionLog(side, BattleActionKind.Move, action.MoveIndex, PartySlot: null, events);
 
-            var (canMove, selfEnd) = BeforeMoveCheck.Check(state, side, random, events);
+            var (canMove, selfEnd) = BeforeMoveCheck.Check(state, side, Has<ThawBothEffect>(move), random, events);
             if (!canMove)
             {
+                attacker.Volatile.LastMoveFailed = true;
                 return (log, selfEnd);
             }
 
@@ -40,52 +38,215 @@ namespace Atlas.BattleCore
             attacker.ConsumeMovePp(action.MoveIndex);
             events.Add(new MoveUsedEvent(side, action.MoveIndex));
 
-            // 命中判定Section
-            int accuracyStage = attacker.Volatile.Stages[BattleStat.Accuracy] - defender.Volatile.Stages[BattleStat.Evasion];
-            if (!TurnResolver.RollHit(move, random, accuracyStage))
-            {
-                events.Add(new MoveMissedEvent(side));
-                return (log, null);
-            }
+            var context = new EffectContext(state, side, move, random, events);
+            var (battleEnd, failed) = Use(context, typeChart);
 
-            // 状態技(category=status)は追加効果を実装しない都合上、現状は効果なし。
-            if (move.Category == MoveCategory.Status)
-            {
-                return (log, null);
-            }
-
-            // ダメージ付与Section(内部でダメージ計算Section: 攻撃力/防御力決定・ダメージ算出)
-            bool physical = move.Category == MoveCategory.Physical;
-            var modifiers = new DamageModifiers
-            {
-                AttackStage = attacker.Volatile.Stages[physical ? BattleStat.Attack : BattleStat.SpAttack],
-                DefenseStage = defender.Volatile.Stages[physical ? BattleStat.Defense : BattleStat.SpDefense],
-                Burned = attacker.Status == StatusCondition.Burn,
-            };
-            var damageResult = DamageCalculator.Calculate(
-                attacker.Stats, defender.Stats, move, typeChart, random, modifiers);
-            if (damageResult.Effectiveness == EffectivenessResult.Immune)
-            {
-                events.Add(new NoEffectEvent(defenderSideId, defenderSide.ActiveIndex));
-                return (log, null);
-            }
-
-            defender.ApplyDamage(damageResult.Damage);
-            events.Add(new MoveDamagedEvent(defenderSideId, defenderSide.ActiveIndex, damageResult.Damage,
-                defender.CurrentHp, damageResult.Critical, damageResult.Effectiveness));
-
-            // 瀕死チェックSection
-            BattleEndResult? battleEnd = null;
-            if (defender.IsFainted)
-            {
-                battleEnd = BattleEngine.ResolveFaint(state, defenderSideId, events);
-            }
-            else if (move.MoveType == ElementType.Fire && !move.Typeless && defender.Status == StatusCondition.Freeze)
-            {
-                ConditionRules.CureStatus(state, defenderSideId, events);
-            }
-
+            // 威力の計算で前の値を読めるように、技の処理が終わってから書き換える。
+            attacker.Volatile.LastMoveFailed = failed;
             return (log, battleEnd);
         }
+
+        private static (BattleEndResult? BattleEnd, bool Failed) Use(EffectContext context, ITypeChart typeChart)
+        {
+            var move = context.Move;
+            var attacker = context.User;
+            var defender = context.Target;
+            var events = context.Events;
+            bool attack = move.Category != MoveCategory.Status;
+            bool targetsOpponent = attack || move.Effects.OfType<IAfterHitEffect>().Any(e => e.AffectsOpponent);
+
+            if (targetsOpponent && defender.IsFainted)
+            {
+                events.Add(new MoveFailedEvent(context.UserSide));
+                return (null, true);
+            }
+
+            // 倒れると状態が作り直されるため、命中とダメージに使う段階は先に持っておく。
+            var attackerVolatile = attacker.Volatile;
+            bool faintSelf = Has<FaintSelfEffect>(move);
+            if (faintSelf)
+            {
+                context.DamageUser(attacker.CurrentHp, HpChangeCause.SelfCost);
+                if (BattleEngine.ResolveFaint(context.State, context.UserSide, events) is { } end)
+                {
+                    return (end, false);
+                }
+            }
+
+            // まもるで止める処理は、ここ(命中の前)に入る。
+            if (targetsOpponent)
+            {
+                int evasion = Has<IgnoreTargetStagesEffect>(move) ? 0 : defender.Volatile.Stages[BattleStat.Evasion];
+                if (!Has<AlwaysHitEffect>(move) && !TurnResolver.RollHit(
+                        move, context.Random, attackerVolatile.Stages[BattleStat.Accuracy] - evasion))
+                {
+                    events.Add(new MoveMissedEvent(context.UserSide));
+                    return (Miss(context, faintSelf), true);
+                }
+
+                if ((attack || Has<BlockedByTypeImmunityEffect>(move)) && DamageCalculator.IsImmune(
+                        move, defender.Stats, typeChart, Has<SuperEffectiveOnWaterEffect>(move)))
+                {
+                    AddNoEffect(context);
+                    return (Miss(context, faintSelf), true);
+                }
+            }
+
+            if (attack && Damage(context, attackerVolatile, typeChart) is { } decided)
+            {
+                return (decided, false);
+            }
+
+            AfterHit(context);
+
+            bool failed = false;
+            if (!attack && !context.Applied)
+            {
+                // タイプが理由のものと混ざるときは、タイプを理由にする。
+                if (context.TypeImmune)
+                {
+                    AddNoEffect(context);
+                    failed = true;
+                }
+                else if (context.Failed)
+                {
+                    events.Add(new MoveFailedEvent(context.UserSide));
+                    failed = true;
+                }
+            }
+
+            return (ResolveUserFaint(context, faintSelf), failed);
+        }
+
+        // 戻り値は、相手が全滅したときの決着。
+        private static BattleEndResult? Damage(
+            EffectContext context, VolatileState attackerVolatile, ITypeChart typeChart)
+        {
+            var move = context.Move;
+            var attacker = context.User;
+            var defender = context.Target;
+            int defenderIndex = context.State.GetSide(context.TargetSide).ActiveIndex;
+
+            bool physical = move.Category == MoveCategory.Physical;
+            bool useTargetAttack = Has<UseTargetAttackEffect>(move);
+            bool usePhysicalDefense = Has<UsePhysicalDefenseEffect>(move);
+            var attackStages = useTargetAttack ? defender.Volatile.Stages : attackerVolatile.Stages;
+            var modifiers = new DamageModifiers
+            {
+                AttackStage = attackStages[physical ? BattleStat.Attack : BattleStat.SpAttack],
+                DefenseStage = Has<IgnoreTargetStagesEffect>(move)
+                    ? 0
+                    : defender.Volatile.Stages[
+                        physical || usePhysicalDefense ? BattleStat.Defense : BattleStat.SpDefense],
+                Burned = attacker.Status == StatusCondition.Burn,
+                UseTargetAttack = useTargetAttack,
+                UsePhysicalDefense = usePhysicalDefense,
+                SuperEffectiveOnWater = Has<SuperEffectiveOnWaterEffect>(move),
+            };
+
+            var multiHit = move.Effects.OfType<MultiHitEffect>().FirstOrDefault();
+            int hits = multiHit is null ? 1 : multiHit.Hits > 0 ? multiHit.Hits : RollHitCount(context.Random);
+            int count = 0;
+            while (count < hits && !defender.IsFainted)
+            {
+                var result = DamageCalculator.Calculate(
+                    attacker.Stats, defender.Stats, move, typeChart, context.Random, modifiers);
+                int before = defender.CurrentHp;
+                defender.ApplyDamage(result.Damage);
+                defender.Volatile.TookMoveDamage = true;
+                context.DamageDealt += before - defender.CurrentHp;
+                context.Events.Add(new MoveDamagedEvent(context.TargetSide, defenderIndex, result.Damage,
+                    defender.CurrentHp, result.Critical, result.Effectiveness));
+                count++;
+            }
+
+            if (multiHit is not null)
+            {
+                context.Events.Add(new MultiHitEvent(context.TargetSide, count));
+            }
+
+            return defender.IsFainted
+                ? BattleEngine.ResolveFaint(context.State, context.TargetSide, context.Events)
+                : null;
+        }
+
+        private static int RollHitCount(IRandomSource random)
+        {
+            // 2回と3回は35%ずつ、4回と5回は15%ずつ。
+            int roll = random.NextInt(1, 100);
+            return roll <= 35 ? 2 : roll <= 70 ? 3 : roll <= 85 ? 4 : 5;
+        }
+
+        // 吸収、受けた側への効果、使った側への効果、反動の順。
+        private static void AfterHit(EffectContext context)
+        {
+            var effects = context.Move.Effects.OfType<IAfterHitEffect>().OrderBy(Order).ToList();
+
+            Apply(context, effects.Where(e => Order(e) <= 1));
+
+            var move = context.Move;
+            if (move.Category != MoveCategory.Status && move.MoveType == ElementType.Fire && !move.Typeless
+                && !context.Target.IsFainted && context.Target.Status == StatusCondition.Freeze)
+            {
+                ConditionRules.CureStatus(context.State, context.TargetSide, context.Events);
+            }
+
+            Apply(context, effects.Where(e => Order(e) > 1));
+            PaySelfHp(context);
+        }
+
+        private static int Order(IAfterHitEffect effect) => effect switch
+        {
+            IDrainEffect => 0,
+            IRecoilEffect => 3,
+            _ => effect.AffectsOpponent ? 1 : 2,
+        };
+
+        private static void Apply(EffectContext context, IEnumerable<IAfterHitEffect> effects)
+        {
+            foreach (var effect in effects)
+            {
+                // 倒れた側への効果は起こさない。乱数も引かない。
+                if (!(effect.AffectsOpponent ? context.Target : context.User).IsFainted)
+                {
+                    effect.Apply(context);
+                }
+            }
+        }
+
+        private static BattleEndResult? Miss(EffectContext context, bool faintResolved)
+        {
+            if (!context.User.IsFainted)
+            {
+                foreach (var effect in context.Move.Effects.OfType<IAfterMissEffect>())
+                {
+                    effect.Apply(context);
+                }
+
+                PaySelfHp(context);
+            }
+
+            return ResolveUserFaint(context, faintResolved);
+        }
+
+        private static void PaySelfHp(EffectContext context)
+        {
+            foreach (var cost in context.Move.Effects.OfType<PaySelfHpEffect>())
+            {
+                context.DamageUser(
+                    DamageCalculator.RoundedPercent(context.User.Stats.Hp, cost.Percent), HpChangeCause.SelfCost);
+            }
+        }
+
+        private static BattleEndResult? ResolveUserFaint(EffectContext context, bool faintResolved) =>
+            !faintResolved && context.User.IsFainted
+                ? BattleEngine.ResolveFaint(context.State, context.UserSide, context.Events)
+                : null;
+
+        private static void AddNoEffect(EffectContext context) =>
+            context.Events.Add(new NoEffectEvent(
+                context.TargetSide, context.State.GetSide(context.TargetSide).ActiveIndex));
+
+        private static bool Has<T>(MoveData move) where T : IBattleEffect => move.Effects.OfType<T>().Any();
     }
 }

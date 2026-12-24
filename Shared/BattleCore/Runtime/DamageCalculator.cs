@@ -70,6 +70,12 @@ namespace Atlas.BattleCore
             return new DamageResult(damage, critical, effectiveness);
         }
 
+        // 急所と連続技の回数の乱数を引く前に、効果がないかを調べるために使う。
+        internal static bool IsImmune(
+            MoveData move, ParticipantStats defender, ITypeChart typeChart, bool superEffectiveOnWater) =>
+            !move.Typeless
+            && ResolveRawTypeMultiplier(move.MoveType, defender, typeChart, superEffectiveOnWater) == 0d;
+
         // こんらんの自分への攻撃。急所、タイプ一致、相性、やけどは使わない。
         internal static int CalculateConfusionDamage(
             ParticipantStats self, int attackStage, int defenseStage, IRandomSource random)

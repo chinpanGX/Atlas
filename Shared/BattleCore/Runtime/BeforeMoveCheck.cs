@@ -13,9 +13,15 @@ namespace Atlas.BattleCore
         private const int ParalysisDenominator = 8;
 
         internal static (bool CanMove, BattleEndResult? BattleEnd) Check(
-            BattleState state, BattleSideId side, IRandomSource random, List<BattleEvent> events)
+            BattleState state, BattleSideId side, bool thawsSelf, IRandomSource random, List<BattleEvent> events)
         {
             var attacker = state.GetSide(side).Active;
+
+            // こおりでも使える技は、乱数を引かずに自分を治す。
+            if (thawsSelf && attacker.Status == StatusCondition.Freeze)
+            {
+                ConditionRules.CureStatus(state, side, events);
+            }
 
             if (attacker.Status is StatusCondition.Sleep or StatusCondition.Freeze)
             {
