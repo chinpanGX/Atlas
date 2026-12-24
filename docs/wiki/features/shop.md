@@ -4,7 +4,7 @@ status: current
 area: features
 related: [features/home, features/party-training, master-data/tables, conventions/items, server/shop]
 code: [Shared/master-data/csv/shop_products_master.csv, Server/src/service/shop_service.rs, Client/AtlasUnityProject/Assets/Scripts/Presentation/Shop]
-updated: 2026-10-18
+updated: 2026-12-25
 ---
 
 # ショップ
@@ -20,6 +20,8 @@ updated: 2026-10-18
 - 購入したアイテムは所持品として持ち、使うと減る(育成チケットは技の付け替えで5枚、ステータスポイントの割り振りで1ポイントにつき1枚使う。[パーティ編成・育成](party-training.md))
 - 育成チケットは10枚50ジェム、100枚450ジェム、200枚800ジェムで交換できるように複数の商品を並べる。まとめて買うほど1枚あたりが安い
 - 商品はマスタで持ち、販売期間は無い(マスタにある商品はいつでも買える)
+- 1回の購入で買うのは、1つの商品を1個だけ。育成チケットは10枚・100枚・200枚の商品に分けてあり、個数を選ばなくても足りるため
+- 購入数の上限は無い
 - 購入履歴は残さない
 - 所持しているアイテムの数を確認できる
 - アウトゲームの画面に共通のグローバルヘッダーの「ショップ」から開く(ホームでも同じボタンから開く)。今の画面の上に開き、戻ると元の画面に戻る
@@ -72,5 +74,3 @@ updated: 2026-10-18
 | APIサーバー | 支払いは「足りる行だけを減らす」1文の `UPDATE` で、不足の判定と減算を同時に行う。受け取りと同じトランザクションで行い、再送で二重に購入しない | [ショップ(API)](../server/shop.md)・[所持リソース(アイテム)](../conventions/items.md) |
 | APIサーバー | ジェムもチケットも、専用の列ではなく `items`/`player_items` の1行として持つ。新しい通貨やアイテムを足しても、テーブルと API の形が変わらない | [所持リソース(アイテム)](../conventions/items.md) |
 | クライアント | 開発用のジェム付与を、ショップの商品の左に置く(開発ビルドと Editor だけ) | [画面の構成](../client/screens.md) |
-
-未確定のこと(1つの商品を一度に複数個買えるか、購入数の上限)は [#36](https://github.com/chinpanGX/Atlas/issues/36)。
