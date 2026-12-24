@@ -81,27 +81,64 @@ namespace Atlas.BattleContracts
         [property: Key(2)] int HpPercent,
         [property: Key(3)] bool IsFainted);
 
+    // Eventsは起きた順に並ぶ。キー1は行動ごとの結果を送っていた項目の欠番で、
+    // 古い形のデータを別の意味で読まないように再利用しない。
     [MessagePackObject]
     public sealed record TurnResultPayload(
         [property: Key(0)] int TurnNumber,
-        [property: Key(1)] ActionResult[] Actions,
-        [property: Key(2)] string[] PlayersRequiringForcedSwitch);
+        [property: Key(2)] string[] PlayersRequiringForcedSwitch,
+        [property: Key(3)] IBattleEventPayload[] Events);
 
-    // DamageDealtは送らない(HpPercentと同じ理由)。RevealedPachimonは枠が初めて場に出た時のみ入る。
+    // ダメージ量は送らない(HpPercentと同じ理由)。PartyIndexは対象の選出枠。
+    [Union(0, typeof(MoveUsedPayload))]
+    [Union(1, typeof(MoveMissedPayload))]
+    [Union(2, typeof(NoEffectPayload))]
+    [Union(3, typeof(MoveDamagedPayload))]
+    [Union(4, typeof(FaintedPayload))]
+    [Union(5, typeof(SwitchedInPayload))]
+    [Union(6, typeof(CouldNotActPayload))]
+    public interface IBattleEventPayload { }
+
     [MessagePackObject]
-    public sealed record ActionResult(
+    public sealed record MoveUsedPayload(
         [property: Key(0)] string PlayerId,
-        [property: Key(1)] ActionType Type,
-        [property: Key(2)] string? MoveId,
-        [property: Key(3)] bool Hit,
-        [property: Key(4)] bool Critical,
-        [property: Key(5)] EffectivenessResult Effectiveness,
-        [property: Key(6)] int TargetRemainingHpPercent,
-        [property: Key(7)] bool TargetFainted,
-        [property: Key(8)] int? NewActiveIndex,
-        [property: Key(9)] PachimonBattleState? RevealedPachimon);
+        [property: Key(1)] string MoveId) : IBattleEventPayload;
 
-    public enum ActionType { Move, Switch, Skip }   // Skip = タイムアウト or 強制交代未対応
+    // PlayerIdは技を使った側。
+    [MessagePackObject]
+    public sealed record MoveMissedPayload([property: Key(0)] string PlayerId) : IBattleEventPayload;
+
+    // PlayerIdは技を受けた側。
+    [MessagePackObject]
+    public sealed record NoEffectPayload(
+        [property: Key(0)] string PlayerId,
+        [property: Key(1)] int PartyIndex) : IBattleEventPayload;
+
+    // PlayerIdは技を受けた側。
+    [MessagePackObject]
+    public sealed record MoveDamagedPayload(
+        [property: Key(0)] string PlayerId,
+        [property: Key(1)] int PartyIndex,
+        [property: Key(2)] int HpPercent,
+        [property: Key(3)] bool Critical,
+        [property: Key(4)] EffectivenessResult Effectiveness) : IBattleEventPayload;
+
+    [MessagePackObject]
+    public sealed record FaintedPayload(
+        [property: Key(0)] string PlayerId,
+        [property: Key(1)] int PartyIndex) : IBattleEventPayload;
+
+    // RevealedPachimonIdは枠が初めて場に出た時のみ入る。
+    [MessagePackObject]
+    public sealed record SwitchedInPayload(
+        [property: Key(0)] string PlayerId,
+        [property: Key(1)] int PartyIndex,
+        [property: Key(2)] int HpPercent,
+        [property: Key(3)] int? RevealedPachimonId) : IBattleEventPayload;
+
+    // タイムアウトで行動しなかった。
+    [MessagePackObject]
+    public sealed record CouldNotActPayload([property: Key(0)] string PlayerId) : IBattleEventPayload;
 
     [MessagePackObject]
     public sealed record BattleEndPayload(
