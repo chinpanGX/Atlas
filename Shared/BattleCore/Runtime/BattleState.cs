@@ -22,6 +22,10 @@ namespace Atlas.BattleCore
         public PachimonState Active => Party[ActiveIndex];
         public bool AllFainted => Party.All(p => p.IsFainted);
 
+        // しめつけられていても、強制交代とゴーストタイプは交代できる。
+        public bool CanSwitch =>
+            RequiresForcedSwitch || Active.Volatile.BindLeft is null || Active.HasType(ElementType.Ghost);
+
         public BattleSide(IReadOnlyList<PachimonState> party, int activeIndex = 0)
         {
             if (party.Count == 0)

@@ -67,6 +67,16 @@ namespace Atlas.BattleCore
             }
         }
 
+        // 戻り値は実際に回復した量。最大HPは超えない。
+        internal int Heal(int amount)
+        {
+            int healed = Math.Min(amount, Stats.Hp - CurrentHp);
+            CurrentHp += healed;
+            return healed;
+        }
+
+        internal bool HasType(ElementType type) => Stats.PrimaryType == type || Stats.SecondaryType == type;
+
         internal void ResetVolatile() => Volatile = new VolatileState();
 
         // 技使用時にPPを1消費する。命中/外れ/状態技に関わらず、技を選択した時点で消費する

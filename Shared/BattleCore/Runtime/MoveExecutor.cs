@@ -27,11 +27,18 @@ namespace Atlas.BattleCore
             var defender = defenderSide.Active;
             var move = attacker.Moves[action.MoveIndex];
 
+            var events = new List<BattleEvent>();
+            var log = new ActionLog(side, BattleActionKind.Move, action.MoveIndex, PartySlot: null, events);
+
+            var (canMove, selfEnd) = BeforeMoveCheck.Check(state, side, random, events);
+            if (!canMove)
+            {
+                return (log, selfEnd);
+            }
+
             // PP消費: 命中/外れ/状態技に関わらず、技を選択した時点で1消費する
             attacker.ConsumeMovePp(action.MoveIndex);
-
-            var events = new List<BattleEvent> { new MoveUsedEvent(side, action.MoveIndex) };
-            var log = new ActionLog(side, BattleActionKind.Move, action.MoveIndex, PartySlot: null, events);
+            events.Add(new MoveUsedEvent(side, action.MoveIndex));
 
             // 命中判定Section
             int accuracyStage = attacker.Volatile.Stages[BattleStat.Accuracy] - defender.Volatile.Stages[BattleStat.Evasion];
@@ -71,15 +78,11 @@ namespace Atlas.BattleCore
             BattleEndResult? battleEnd = null;
             if (defender.IsFainted)
             {
-                events.Add(new FaintedEvent(defenderSideId, defenderSide.ActiveIndex));
-                if (defenderSide.AllFainted)
-                {
-                    battleEnd = new BattleEndResult(side, BattleEndReason.AllFainted);
-                }
-                else
-                {
-                    defenderSide.RequiresForcedSwitch = true;
-                }
+                battleEnd = BattleEngine.ResolveFaint(state, defenderSideId, events);
+            }
+            else if (move.MoveType == ElementType.Fire && !move.Typeless && defender.Status == StatusCondition.Freeze)
+            {
+                ConditionRules.CureStatus(state, defenderSideId, events);
             }
 
             return (log, battleEnd);

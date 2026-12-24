@@ -23,5 +23,14 @@ namespace Atlas.BattleCore
         public bool TookMoveDamage { get; internal set; }
         public bool StageRaised { get; internal set; }
         public bool StageLowered { get; internal set; }
+
+        internal void ClearTurnFlags()
+        {
+            Flinched = false;
+            Protecting = false;
+            TookMoveDamage = false;
+            StageRaised = false;
+            StageLowered = false;
+        }
     }
 }

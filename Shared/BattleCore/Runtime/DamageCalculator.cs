@@ -9,6 +9,7 @@ namespace Atlas.BattleCore
         private const int GuaranteedCriticalStage = 3;
         private const int RandomMinPercent = 85;
         private const int RandomMaxPercent = 100;
+        private const int ConfusionPower = 40;
 
         public static DamageResult Calculate(
             ParticipantStats attacker,
@@ -42,15 +43,8 @@ namespace Atlas.BattleCore
             int d = StatStages.Apply(
                 physical || modifiers.UsePhysicalDefense ? defender.Def : defender.SpDef, defenseStage);
 
-            // floor(floor(floor(2*level/5+2) * base_power * A / D) / 50 + 2)。
-            // 本家同様、各段階を整数演算(切り捨て)で行う。
-            long step1 = 2L * attacker.Level / 5 + 2;
-            long step2 = step1 * (modifiers.Power ?? move.BasePower) * a;
-            long step3 = step2 / d;
-            long baseDamage = step3 / 50 + 2;
-
             // 本家と同じく、掛けるたびに端数を切り捨てる。順番を変えると結果が変わる。
-            long value = baseDamage;
+            long value = BaseDamage(attacker.Level, modifiers.Power ?? move.BasePower, a, d);
             if (critical)
             {
                 value = value * 3 / 2;
@@ -74,6 +68,26 @@ namespace Atlas.BattleCore
             damage = Math.Max(1, damage);
 
             return new DamageResult(damage, critical, effectiveness);
+        }
+
+        // こんらんの自分への攻撃。急所、タイプ一致、相性、やけどは使わない。
+        internal static int CalculateConfusionDamage(
+            ParticipantStats self, int attackStage, int defenseStage, IRandomSource random)
+        {
+            long value = BaseDamage(self.Level, ConfusionPower,
+                StatStages.Apply(self.Atk, attackStage), StatStages.Apply(self.Def, defenseStage));
+            value = value * random.NextInt(RandomMinPercent, RandomMaxPercent) / 100;
+            return (int)Math.Max(1, value);
+        }
+
+        // floor(floor(floor(2*level/5+2) * base_power * A / D) / 50 + 2)。
+        // 本家同様、各段階を整数演算(切り捨て)で行う。
+        private static long BaseDamage(int level, int power, int attack, int defense)
+        {
+            long step1 = 2L * level / 5 + 2;
+            long step2 = step1 * power * attack;
+            long step3 = step2 / defense;
+            return step3 / 50 + 2;
         }
 
         // ターン終了時のダメージ。切り捨てて、最低1。

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Atlas.BattleCore
@@ -36,6 +37,51 @@ namespace Atlas.BattleCore
 
     public sealed record CouldNotActEvent(BattleSideId Side) : BattleEvent;
 
+    public sealed record StatusInflictedEvent(BattleSideId Side, int PartyIndex, StatusCondition Status) : BattleEvent;
+
+    public sealed record StatusCuredEvent(BattleSideId Side, int PartyIndex, StatusCondition Status) : BattleEvent;
+
+    public enum VolatilePhase
+    {
+        Started,
+        Active,
+        Ended,
+    }
+
+    public sealed record VolatileChangedEvent(
+        BattleSideId Side, VolatileCondition Condition, VolatilePhase Phase) : BattleEvent;
+
+    public enum ActionPreventionReason
+    {
+        Sleep,
+        Freeze,
+        Flinch,
+        Paralysis,
+        Recharge,
+    }
+
+    public sealed record ActionPreventedEvent(BattleSideId Side, ActionPreventionReason Reason) : BattleEvent;
+
+    public enum HpChangeCause
+    {
+        Burn,
+        Poison,
+        LeechSeed,
+        LeechSeedHeal,
+        Bind,
+        Confusion,
+        Recoil,
+        Crash,
+        Struggle,
+        SelfCost,
+        Drain,
+        Heal,
+    }
+
+    // 技のダメージ以外のHPの変化。Amountは、減れば負、増えれば正。
+    public sealed record HpChangedEvent(
+        BattleSideId Side, int PartyIndex, int Amount, int RemainingHp, HpChangeCause Cause) : BattleEvent;
+
     // 行動1つと、その中で起きたこと。
     public sealed record ActionLog(
         BattleSideId Side, BattleActionKind Kind, int? MoveIndex, int? PartySlot, IReadOnlyList<BattleEvent> Events);
@@ -46,5 +92,8 @@ namespace Atlas.BattleCore
         int TurnNumber,
         IReadOnlyList<ActionLog> Actions,
         IReadOnlyList<BattleSideId> PlayersRequiringForcedSwitch,
-        BattleEndResult? BattleEnd);
+        BattleEndResult? BattleEnd)
+    {
+        public IReadOnlyList<BattleEvent> EndOfTurnEvents { get; init; } = Array.Empty<BattleEvent>();
+    }
 }
