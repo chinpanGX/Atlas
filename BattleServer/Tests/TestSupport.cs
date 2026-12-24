@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Atlas.BattleServer.Battle;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Atlas.BattleServer.Tests
 {
@@ -27,6 +29,27 @@ namespace Atlas.BattleServer.Tests
 
         public FakeInternalApi ApiServer { get; } = new();
 
+        // サーバーが出したエラーのログ。
+        public ConcurrentQueue<string> Errors { get; } = new();
+
+        private sealed class ErrorLogProvider(ConcurrentQueue<string> errors) : ILoggerProvider, ILogger
+        {
+            public ILogger CreateLogger(string categoryName) => this;
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel))
+                {
+                    errors.Enqueue($"{formatter(state, exception)} {exception}");
+                }
+            }
+
+            public void Dispose() { }
+        }
+
         public BattleServerTestHost(
             Action<BattleTimingOptions>? configureTiming = null, Action<MagicOnionOptions>? configureMagicOnion = null,
             IParticipantDataSource? dataSource = null)
@@ -37,6 +60,7 @@ namespace Atlas.BattleServer.Tests
                 builder.UseSetting(BattleResultReporter.SecretConfigKey, InternalSecret);
                 builder.ConfigureTestServices(services =>
                 {
+                    services.AddSingleton<ILoggerProvider>(new ErrorLogProvider(Errors));
                     services.Configure<BattleTimingOptions>(options =>
                     {
                         options.ResultReportRetryDelays = [TimeSpan.FromMilliseconds(10)];

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -56,6 +57,63 @@ namespace Atlas.BattleCore
             {
                 currentPp[i] = moves[i].MaxPp;
             }
+        }
+
+        // 通知で分かる範囲から状態を組み立てる。こんらんとしめつけの残り回数は分からないため、1にする。
+        public static PachimonState Restore(
+            ParticipantStats stats,
+            IReadOnlyList<MoveData> moves,
+            int currentHp,
+            IReadOnlyList<int>? currentPp = null,
+            StatusCondition status = StatusCondition.None,
+            IReadOnlyList<int>? stages = null,
+            IReadOnlyCollection<VolatileCondition>? volatiles = null,
+            int turnsOnField = 0,
+            int protectChain = 0)
+        {
+            var state = new PachimonState(stats, moves)
+            {
+                CurrentHp = Math.Clamp(currentHp, 0, stats.Hp),
+                Status = status,
+            };
+            for (int i = 0; i < currentPp?.Count; i++)
+            {
+                state.currentPp[i] = currentPp[i];
+            }
+
+            var restored = state.Volatile;
+            for (int i = 0; i < stages?.Count; i++)
+            {
+                restored.Stages.Change((BattleStat)i, stages[i]);
+            }
+
+            foreach (var condition in volatiles ?? Array.Empty<VolatileCondition>())
+            {
+                switch (condition)
+                {
+                    case VolatileCondition.Confusion:
+                        restored.ConfusionLeft = 1;
+                        break;
+                    case VolatileCondition.LeechSeed:
+                        restored.Seeded = true;
+                        break;
+                    default:
+                        restored.BindLeft = 1;
+                        break;
+                }
+            }
+
+            restored.TurnsOnField = turnsOnField;
+            restored.ProtectChain = protectChain;
+            return state;
+        }
+
+        // 見込みを調べるときに、元の盤面を変えないための写し。PPの配列は共有する。
+        internal PachimonState Clone()
+        {
+            var copy = (PachimonState)MemberwiseClone();
+            copy.Volatile = Volatile.Clone();
+            return copy;
         }
 
         public void ApplyDamage(int amount)

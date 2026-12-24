@@ -24,6 +24,9 @@ namespace Atlas.BattleServer.Battle
         // (存在しないIDを含む)が1体でもあればnullを返す。
         Task<IReadOnlyList<ParticipantLoadout>?> ResolveAsync(string playerId, IReadOnlyList<string> playerPachimonIds);
 
+        // ステータスポイントを割り振っていない能力。ボットが相手の能力を見積もるのに使う。
+        ParticipantStats GetSpeciesStats(int pachimonId);
+
         ITypeChart TypeChart { get; }
     }
 }

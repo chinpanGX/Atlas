@@ -10,7 +10,7 @@ namespace Atlas.BattleCore
     // 交代すると消える状態。消すときは中身を戻さず、新しいものに置き換える。
     public sealed class VolatileState
     {
-        public StatStages Stages { get; } = new();
+        public StatStages Stages { get; private set; } = new();
         public int? ConfusionLeft { get; internal set; }
         public bool Seeded { get; internal set; }
         public int? BindLeft { get; internal set; }
@@ -23,6 +23,13 @@ namespace Atlas.BattleCore
         public bool TookMoveDamage { get; internal set; }
         public bool StageRaised { get; internal set; }
         public bool StageLowered { get; internal set; }
+
+        internal VolatileState Clone()
+        {
+            var copy = (VolatileState)MemberwiseClone();
+            copy.Stages = Stages.Clone();
+            return copy;
+        }
 
         internal void ClearTurnFlags()
         {

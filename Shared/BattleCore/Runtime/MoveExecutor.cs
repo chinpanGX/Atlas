@@ -65,10 +65,9 @@ namespace Atlas.BattleCore
             var defender = context.Target;
             var events = context.Events;
             bool attack = move.Category != MoveCategory.Status;
-            bool targetsOpponent = attack || move.Effects.OfType<IAfterHitEffect>().Any(e => e.AffectsOpponent);
+            bool targetsOpponent = TargetsOpponent(move);
 
-            if (!move.Effects.OfType<IUseCondition>().All(c => c.IsMet(context))
-                || (targetsOpponent && defender.IsFainted))
+            if (!CanUse(context))
             {
                 events.Add(new MoveFailedEvent(context.UserSide));
                 return (null, true);
@@ -99,16 +98,14 @@ namespace Atlas.BattleCore
                     return (Miss(context, faintSelf), false);
                 }
 
-                int evasion = Has<IgnoreTargetStagesEffect>(move) ? 0 : defender.Volatile.Stages[BattleStat.Evasion];
                 if (!Has<AlwaysHitEffect>(move) && !TurnResolver.RollHit(
-                        move, context.Random, attackerVolatile.Stages[BattleStat.Accuracy] - evasion))
+                        move, context.Random, AccuracyStage(move, attackerVolatile, defender.Volatile)))
                 {
                     events.Add(new MoveMissedEvent(context.UserSide));
                     return (Miss(context, faintSelf), true);
                 }
 
-                if ((attack || Has<BlockedByTypeImmunityEffect>(move)) && DamageCalculator.IsImmune(
-                        move, defender.Stats, typeChart, Has<SuperEffectiveOnWaterEffect>(move)))
+                if (IsImmune(move, defender.Stats, typeChart))
                 {
                     AddNoEffect(context);
                     return (Miss(context, faintSelf), true);
@@ -141,6 +138,23 @@ namespace Atlas.BattleCore
             return (ResolveUserFaint(context, faintSelf), failed);
         }
 
+        internal static bool TargetsOpponent(MoveData move) =>
+            move.Category != MoveCategory.Status
+            || move.Effects.OfType<IAfterHitEffect>().Any(e => e.AffectsOpponent);
+
+        internal static bool CanUse(EffectContext context) =>
+            context.Move.Effects.OfType<IUseCondition>().All(c => c.IsMet(context))
+            && !(TargetsOpponent(context.Move) && context.Target.IsFainted);
+
+        internal static int AccuracyStage(MoveData move, VolatileState user, VolatileState target) =>
+            user.Stages[BattleStat.Accuracy]
+            - (Has<IgnoreTargetStagesEffect>(move) ? 0 : target.Stages[BattleStat.Evasion]);
+
+        // 変化技は、相性を見る部品があるものだけが効果なしになる。
+        internal static bool IsImmune(MoveData move, ParticipantStats defender, ITypeChart typeChart) =>
+            (move.Category != MoveCategory.Status || Has<BlockedByTypeImmunityEffect>(move))
+            && DamageCalculator.IsImmune(move, defender, typeChart, Has<SuperEffectiveOnWaterEffect>(move));
+
         // 戻り値は、体勢に入れたか。
         private static bool Protect(EffectContext context)
         {
@@ -172,29 +186,11 @@ namespace Atlas.BattleCore
             var defender = context.Target;
             int defenderIndex = context.State.GetSide(context.TargetSide).ActiveIndex;
 
-            bool physical = move.Category == MoveCategory.Physical;
-            bool useTargetAttack = Has<UseTargetAttackEffect>(move);
-            bool usePhysicalDefense = Has<UsePhysicalDefenseEffect>(move);
-            var attackStages = useTargetAttack ? defender.Volatile.Stages : attackerVolatile.Stages;
             var multiHit = move.Effects.OfType<MultiHitEffect>().FirstOrDefault();
             int hits = multiHit is null ? 1 : multiHit.Hits > 0 ? multiHit.Hits : RollHitCount(context.Random);
 
             // 確率で変わる威力があるため、回数を引いた後に1度だけ決める。
-            int power = move.Effects.OfType<IPowerModifier>()
-                .Aggregate(move.BasePower, (current, modifier) => modifier.ModifyPower(current, context));
-            var modifiers = new DamageModifiers
-            {
-                Power = power,
-                AttackStage = attackStages[physical ? BattleStat.Attack : BattleStat.SpAttack],
-                DefenseStage = Has<IgnoreTargetStagesEffect>(move)
-                    ? 0
-                    : defender.Volatile.Stages[
-                        physical || usePhysicalDefense ? BattleStat.Defense : BattleStat.SpDefense],
-                Burned = attacker.Status == StatusCondition.Burn && !Has<DoublePowerIfSelfStatusEffect>(move),
-                UseTargetAttack = useTargetAttack,
-                UsePhysicalDefense = usePhysicalDefense,
-                SuperEffectiveOnWater = Has<SuperEffectiveOnWaterEffect>(move),
-            };
+            var modifiers = BuildModifiers(context, attackerVolatile, move.Effects.OfType<IPowerModifier>());
             int count = 0;
             while (count < hits && !defender.IsFainted)
             {
@@ -217,6 +213,31 @@ namespace Atlas.BattleCore
             return defender.IsFainted
                 ? BattleEngine.ResolveFaint(context.State, context.TargetSide, context.Events)
                 : null;
+        }
+
+        internal static DamageModifiers BuildModifiers(
+            EffectContext context, VolatileState attackerVolatile, IEnumerable<IPowerModifier> powerModifiers)
+        {
+            var move = context.Move;
+            var defender = context.Target;
+            bool physical = move.Category == MoveCategory.Physical;
+            bool useTargetAttack = Has<UseTargetAttackEffect>(move);
+            bool usePhysicalDefense = Has<UsePhysicalDefenseEffect>(move);
+            var attackStages = useTargetAttack ? defender.Volatile.Stages : attackerVolatile.Stages;
+            return new DamageModifiers
+            {
+                Power = powerModifiers.Aggregate(
+                    move.BasePower, (current, modifier) => modifier.ModifyPower(current, context)),
+                AttackStage = attackStages[physical ? BattleStat.Attack : BattleStat.SpAttack],
+                DefenseStage = Has<IgnoreTargetStagesEffect>(move)
+                    ? 0
+                    : defender.Volatile.Stages[
+                        physical || usePhysicalDefense ? BattleStat.Defense : BattleStat.SpDefense],
+                Burned = context.User.Status == StatusCondition.Burn && !Has<DoublePowerIfSelfStatusEffect>(move),
+                UseTargetAttack = useTargetAttack,
+                UsePhysicalDefense = usePhysicalDefense,
+                SuperEffectiveOnWater = Has<SuperEffectiveOnWaterEffect>(move),
+            };
         }
 
         private static int RollHitCount(IRandomSource random)

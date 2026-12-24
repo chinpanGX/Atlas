@@ -896,7 +896,7 @@ namespace Atlas.BattleServer.Battle
         // 送り先(Receiver)を入れたまま外さず、常に接続中として扱う。
         private void AddBot(BattleSession session, int slot, string playerId, IReadOnlyList<PartyPachimon> party)
         {
-            var bot = new BattleBotPlayer(this, session, slot, timing, logger);
+            var bot = new BattleBotPlayer(this, session, slot, dataSource, timing, logger);
             session.Participants[slot] = new BattleParticipant(playerId, party) { Receiver = bot };
             _ = bot.RunAsync();
             logger.LogInformation("Bot joined. matchId={MatchId} playerId={PlayerId} slot={Slot}", session.MatchId, playerId, slot);
