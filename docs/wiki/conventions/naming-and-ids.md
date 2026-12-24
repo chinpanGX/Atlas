@@ -4,7 +4,7 @@ status: current
 area: conventions
 related: [db/index, conventions/player-diff]
 code: [.editorconfig, BattleServer/Directory.Build.props]
-updated: 2026-10-18
+updated: 2026-12-25
 ---
 
 # 命名とID
@@ -19,8 +19,10 @@ updated: 2026-10-18
 | JSON の列(`battle_turns` の `action_data`・`result_data` など) | `camelCase` |
 
 - 「ポケモン」にあたる語は `pachimon` で統一する(商標と混同しないための独自名)
-- C# の命名規則はリポジトリ直下の `.editorconfig` にある。Rider で警告になり、BattleServer は `Directory.Build.props` の
-  `EnforceCodeStyleInBuild` で `dotnet build` でも警告(IDE1006)になる
+- C# の命名規則はリポジトリ直下の `.editorconfig` にある。BattleServer と `Shared/` は、`Directory.Build.props` の
+  `EnforceCodeStyleInBuild` で `dotnet build` のときに検査し、違反はエラー(IDE1006)にする。警告だと CI が止まらず、
+  違反が残るため
+- Unity のコンパイルでは命名を検査しない。Client の違反は Rider の表示とレビューで見つける
 - Client の画面ごとの型は画面名をプレフィックスにそろえる([画面の構成](../client/screens.md))
 
 ## ID

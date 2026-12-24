@@ -62,7 +62,7 @@ APIサーバー・C#/MagicOnionのバトルサーバーで構成する。この�
 - C#は型・メソッド・プロパティが`PascalCase`。private フィールドは`camelCase`(アンダースコアを付けない)、
   private の`const`・`static readonly`は`PascalCase`。Client・BattleServer・`Shared/`で共通
 - C#の命名ルールはリポジトリ直下の`.editorconfig`に書いている(Supplementの`.editorconfig`と同じルール)。
-  Riderで警告になり、BattleServerは`Directory.Build.props`の`EnforceCodeStyleInBuild`で`dotnet build`でも警告(IDE1006)になる
+  Riderで警告になり、BattleServerは`Directory.Build.props`の`EnforceCodeStyleInBuild`で`dotnet build`がエラー(IDE1006)で失敗する
 
 ### データの表し方
 
