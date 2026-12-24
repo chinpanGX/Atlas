@@ -303,18 +303,22 @@ namespace Atlas.Infrastructure.Realtime
         private static TurnResultPayload ToDomain(Contracts.TurnResultPayload payload) =>
             new(
                 payload.TurnNumber,
-                payload.Actions.Select(a => new ActionResult(
-                    a.PlayerId,
-                    ToDomain(a.Type),
-                    a.MoveId,
-                    a.Hit,
-                    a.Critical,
-                    ToDomain(a.Effectiveness),
-                    a.TargetRemainingHpPercent,
-                    a.TargetFainted,
-                    a.NewActiveIndex,
-                    ToDomain(a.RevealedPachimon))).ToArray(),
-                payload.PlayersRequiringForcedSwitch);
+                payload.PlayersRequiringForcedSwitch,
+                payload.Events.Select(e => ToDomain(e)).ToArray());
+
+        private static BattleEvent ToDomain(Contracts.IBattleEventPayload payload) => payload switch
+        {
+            Contracts.MoveUsedPayload e => new MoveUsedEvent(e.PlayerId, e.MoveId),
+            Contracts.MoveMissedPayload e => new MoveMissedEvent(e.PlayerId),
+            Contracts.NoEffectPayload e => new NoEffectEvent(e.PlayerId, e.PartyIndex),
+            Contracts.MoveDamagedPayload e => new MoveDamagedEvent(
+                e.PlayerId, e.PartyIndex, e.HpPercent, e.Critical, ToDomain(e.Effectiveness)),
+            Contracts.FaintedPayload e => new FaintedEvent(e.PlayerId, e.PartyIndex),
+            Contracts.SwitchedInPayload e => new SwitchedInEvent(
+                e.PlayerId, e.PartyIndex, e.HpPercent, e.RevealedPachimonId),
+            Contracts.CouldNotActPayload e => new CouldNotActEvent(e.PlayerId),
+            _ => throw new ArgumentOutOfRangeException(nameof(payload), payload, null),
+        };
 
         private static JoinResultStatus ToDomain(Contracts.JoinResultStatus status) => status switch
         {
@@ -323,14 +327,6 @@ namespace Atlas.Infrastructure.Realtime
             Contracts.JoinResultStatus.MatchNotFound => JoinResultStatus.MatchNotFound,
             Contracts.JoinResultStatus.AlreadyJoined => JoinResultStatus.AlreadyJoined,
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
-        };
-
-        private static ActionType ToDomain(Contracts.ActionType type) => type switch
-        {
-            Contracts.ActionType.Move => ActionType.Move,
-            Contracts.ActionType.Switch => ActionType.Switch,
-            Contracts.ActionType.Skip => ActionType.Skip,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
 
         private static EffectivenessResult ToDomain(BattleCore.EffectivenessResult effectiveness) => effectiveness switch

@@ -75,16 +75,34 @@ namespace Atlas.Domain
     public sealed record PachimonBattleState(
         string PlayerPachimonId, int PachimonId, int HpPercent, bool IsFainted);
 
+    // Eventsは起きた順に並ぶ。
     public sealed record TurnResultPayload(
-        int TurnNumber, ActionResult[] Actions, string[] PlayersRequiringForcedSwitch);
+        int TurnNumber, string[] PlayersRequiringForcedSwitch, BattleEvent[] Events);
 
-    public sealed record ActionResult(
-        string PlayerId, ActionType Type, string MoveId,
-        bool Hit, bool Critical, EffectivenessResult Effectiveness,
-        int TargetRemainingHpPercent, bool TargetFainted,
-        int? NewActiveIndex, PachimonBattleState RevealedPachimon);
+    // PartyIndexは対象の選出枠。
+    public abstract record BattleEvent(string PlayerId);
 
-    public enum ActionType { Move, Switch, Skip }
+    public sealed record MoveUsedEvent(string PlayerId, string MoveId) : BattleEvent(PlayerId);
+
+    // PlayerIdは技を使った側。
+    public sealed record MoveMissedEvent(string PlayerId) : BattleEvent(PlayerId);
+
+    // PlayerIdは技を受けた側。
+    public sealed record NoEffectEvent(string PlayerId, int PartyIndex) : BattleEvent(PlayerId);
+
+    // PlayerIdは技を受けた側。
+    public sealed record MoveDamagedEvent(
+        string PlayerId, int PartyIndex, int HpPercent, bool Critical, EffectivenessResult Effectiveness)
+        : BattleEvent(PlayerId);
+
+    public sealed record FaintedEvent(string PlayerId, int PartyIndex) : BattleEvent(PlayerId);
+
+    // RevealedPachimonIdは枠が初めて場に出た時のみ入る。
+    public sealed record SwitchedInEvent(string PlayerId, int PartyIndex, int HpPercent, int? RevealedPachimonId)
+        : BattleEvent(PlayerId);
+
+    // タイムアウトで行動しなかった。
+    public sealed record CouldNotActEvent(string PlayerId) : BattleEvent(PlayerId);
 
     // type_chartマスタのeffectiveness(ENUM)とは別物。Atlas.BattleCore.EffectivenessResultとも
     // 別の型(Domain層はAtlas.BattleCoreを直接知らないため)。

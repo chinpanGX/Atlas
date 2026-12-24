@@ -66,8 +66,6 @@ namespace Atlas.Presentation.Battle
         private UniTask eventPlayback = UniTask.CompletedTask;
         // 流し終えていない演出の数。0になるまで行動を受け付けない。
         private int pendingPlaybacks;
-        // 次に届くターン結果が強制交代ターンのものか(前のターン結果で誰かが倒れて交代を求められた)。
-        private bool nextTurnIsForcedSwitch;
         // 自分の接続が切れて参加し直している間。
         private bool reconnecting;
         // 参加し直した後、盤面の再送(OnMatchStart)を待っている間。それまでの手元の状態は古い可能性がある。
@@ -95,12 +93,14 @@ namespace Atlas.Presentation.Battle
         private MovesData[] selfMoves = Array.Empty<MovesData>();
 
         // 相手の選出各枠。種族は場に出て公開されるまで分からない(null)。交代で既に公開済みの枠へ戻る場合、
-        // サーバーはRevealedPachimonを送らないため、枠ごとに覚えておいてNewActiveIndexで引き直す。
+        // サーバーはRevealedPachimonIdを送らないため、枠ごとに覚えておいてPartyIndexで引き直す。
         private int opponentActiveIndex;
         private int?[] opponentPachimonIdBySlot;
         private int[] opponentHpPercentBySlot;
 
         private TypeMatchupTable typeMatchupTable;
+        // 技の演出は当たり外れが分かるイベントで流すため、技名を出した技を覚えておく。
+        private MovesData usedMove;
 
         public BattlePresenter(
             BattlePage view, IBattleConnection connection, MemoryDatabase database,
@@ -555,7 +555,6 @@ namespace Atlas.Presentation.Battle
 
             opponentDisconnected = payload.OpponentDisconnected;
             awaitingTurnResult = payload.ActionSubmitted;
-            nextTurnIsForcedSwitch = payload.PlayersRequiringForcedSwitch.Length > 0;
             forcedSwitchRequired = payload.PlayersRequiringForcedSwitch.Contains(selfPlayerId) && !payload.ActionSubmitted;
             opponentSwitching = payload.PlayersRequiringForcedSwitch.Contains(opponentPlayerId);
             matchStarted = true;
@@ -798,11 +797,9 @@ namespace Atlas.Presentation.Battle
             opponentSwitching = false;
             await CloseOpponentSwitchingModalAsync();
 
-            var isForcedSwitchTurn = nextTurnIsForcedSwitch;
-            nextTurnIsForcedSwitch = payload.PlayersRequiringForcedSwitch.Length > 0;
-            foreach (var action in payload.Actions)
+            foreach (var battleEvent in payload.Events)
             {
-                await PlayActionAsync(action, isForcedSwitchTurn, cancellation);
+                await PlayEventAsync(battleEvent, cancellation);
             }
 
             awaitingTurnResult = false;
@@ -818,75 +815,84 @@ namespace Atlas.Presentation.Battle
             BeginTurnInput(cancellation);
         }
 
-        private async UniTask PlayActionAsync(ActionResult action, bool isForcedSwitchTurn, CancellationToken cancellation)
+        // 技は、技名 → 技の演出(HPゲージが減り終わるまで待つ) → 外れ/急所/効果 → 倒れる演出 → 倒れた、の順に流れる。
+        private async UniTask PlayEventAsync(BattleEvent battleEvent, CancellationToken cancellation)
         {
-            var actorIsSelf = action.PlayerId == selfPlayerId;
-            switch (action.Type)
+            // イベントごとに、PlayerIdが行動した側か技を受けた側かが違う。
+            var isSelf = battleEvent.PlayerId == selfPlayerId;
+            switch (battleEvent)
             {
-                case ActionType.Move:
-                    await PlayMoveAsync(action, actorIsSelf, cancellation);
-                    break;
-                case ActionType.Switch:
-                    ApplyAction(action);
-                    await view.PlaySendOutAsync(actorIsSelf, BuildUiState(), cancellation);
+                case MoveUsedEvent used:
+                    usedMove = database.MovesDataTable.FindByMoveId(int.Parse(used.MoveId));
                     await view.PlayMessageAsync(
-                        BattleMessageBuilder.SentOut(actorIsSelf, ActivePachimonName(actorIsSelf)), cancellation);
-                    break;
-                case ActionType.Skip:
-                    // 強制交代ターンで交代を待っていた側と、同じターンに先に倒れた側の非行動は出さない
-                    // (前者は行動の機会が無く、後者は倒れた時点で伝えているため)。
-                    if (!isForcedSwitchTurn && !IsActivePachimonFainted(actorIsSelf))
+                        BattleMessageBuilder.MoveUsed(isSelf, ActivePachimonName(isSelf), usedMove.Name), cancellation);
+                    if (isSelf)
                     {
-                        await view.PlayMessageAsync(
-                            BattleMessageBuilder.CouldNotAct(actorIsSelf, ActivePachimonName(actorIsSelf)), cancellation);
+                        ConsumeSelfPp(used.MoveId);
                     }
 
+                    break;
+                case MoveMissedEvent:
+                    await PlayMoveEffectAsync(isSelf, hit: false, critical: false, EffectivenessResult.Normal, cancellation);
+                    await view.PlayMessageAsync(BattleMessageBuilder.Missed, cancellation);
+                    break;
+                case NoEffectEvent:
+                    await PlayMoveEffectAsync(!isSelf, hit: true, critical: false, EffectivenessResult.Immune, cancellation);
+                    await PlayEffectivenessMessageAsync(EffectivenessResult.Immune, isSelf, cancellation);
+                    break;
+                case MoveDamagedEvent damaged:
+                    ApplyHp(isSelf, damaged.PartyIndex, damaged.HpPercent);
+                    await PlayMoveEffectAsync(
+                        !isSelf, hit: true, damaged.Critical, damaged.Effectiveness, cancellation);
+                    if (damaged.Critical)
+                    {
+                        await view.PlayMessageAsync(BattleMessageBuilder.Critical, cancellation);
+                    }
+
+                    await PlayEffectivenessMessageAsync(damaged.Effectiveness, isSelf, cancellation);
+                    break;
+                case FaintedEvent fainted:
+                    ApplyHp(isSelf, fainted.PartyIndex, 0);
+                    await view.PlayFaintAsync(isSelf, cancellation);
+                    await view.PlayMessageAsync(
+                        BattleMessageBuilder.Fainted(isSelf, ActivePachimonName(isSelf)), cancellation);
+                    break;
+                case SwitchedInEvent switchedIn:
+                    ApplySwitchIn(isSelf, switchedIn);
+                    await view.PlaySendOutAsync(isSelf, BuildUiState(), cancellation);
+                    await view.PlayMessageAsync(
+                        BattleMessageBuilder.SentOut(isSelf, ActivePachimonName(isSelf)), cancellation);
+                    break;
+                case CouldNotActEvent:
+                    await view.PlayMessageAsync(
+                        BattleMessageBuilder.CouldNotAct(isSelf, ActivePachimonName(isSelf)), cancellation);
                     break;
             }
         }
 
-        // 技名 → 技の演出(HPゲージが減り終わるまで待つ) → 外れ/急所/効果 → 倒れる演出 → 倒れた、の順に流す。
-        private async UniTask PlayMoveAsync(ActionResult action, bool actorIsSelf, CancellationToken cancellation)
+        private UniTask PlayMoveEffectAsync(bool attackerIsSelf, bool hit, bool critical,
+            EffectivenessResult effectiveness, CancellationToken cancellation)
         {
-            var move = database.MovesDataTable.FindByMoveId(int.Parse(action.MoveId));
-            await view.PlayMessageAsync(
-                BattleMessageBuilder.MoveUsed(actorIsSelf, ActivePachimonName(actorIsSelf), move.Name), cancellation);
-
-            ApplyAction(action);
             var effect = new MoveEffectDto
             {
-                AttackerIsSelf = actorIsSelf,
-                Category = move.Category,
-                MoveType = move.MoveType,
-                Hit = action.Hit,
-                Critical = action.Critical,
-                Effectiveness = action.Effectiveness,
+                AttackerIsSelf = attackerIsSelf,
+                Category = usedMove.Category,
+                MoveType = usedMove.MoveType,
+                Hit = hit,
+                Critical = critical,
+                Effectiveness = effectiveness,
             };
-            await view.PlayMoveAsync(effect, BuildUiState(), cancellation);
+            return view.PlayMoveAsync(effect, BuildUiState(), cancellation);
+        }
 
-            if (!action.Hit)
+        // 等倍は文を出さない。
+        private async UniTask PlayEffectivenessMessageAsync(
+            EffectivenessResult effectiveness, bool targetIsSelf, CancellationToken cancellation)
+        {
+            if (BattleMessageBuilder.Effectiveness(effectiveness, targetIsSelf,
+                    ActivePachimonName(targetIsSelf)) is { } message)
             {
-                await view.PlayMessageAsync(BattleMessageBuilder.Missed, cancellation);
-                return;
-            }
-
-            if (action.Critical)
-            {
-                await view.PlayMessageAsync(BattleMessageBuilder.Critical, cancellation);
-            }
-
-            var targetIsSelf = !actorIsSelf;
-            if (BattleMessageBuilder.Effectiveness(action.Effectiveness, targetIsSelf,
-                    ActivePachimonName(targetIsSelf)) is { } effectiveness)
-            {
-                await view.PlayMessageAsync(effectiveness, cancellation);
-            }
-
-            if (action.TargetFainted)
-            {
-                await view.PlayFaintAsync(targetIsSelf, cancellation);
-                await view.PlayMessageAsync(
-                    BattleMessageBuilder.Fainted(targetIsSelf, ActivePachimonName(targetIsSelf)), cancellation);
+                await view.PlayMessageAsync(message, cancellation);
             }
         }
 
@@ -967,46 +973,37 @@ namespace Atlas.Presentation.Battle
             await screenNavigator.PopModalAsync(opponentSwitchingPresenter);
         }
 
-        // Move: 対象は行動側の相手。Switch: 対象は行動側自身の交代先。
-        private void ApplyAction(ActionResult action)
+        // 瀕死の姿は技の演出の前に反映するため、倒れたことのイベントを待たずにHPから決める。
+        private void ApplyHp(bool isSelf, int partyIndex, int hpPercent)
         {
-            var actorIsSelf = action.PlayerId == selfPlayerId;
-
-            if (action.Type == ActionType.Switch && action.NewActiveIndex is { } newIndex)
+            if (isSelf)
             {
-                if (actorIsSelf)
-                {
-                    selfActiveIndex = newIndex;
-                    selfHpPercentBySlot[newIndex] = action.TargetRemainingHpPercent;
-                    RefreshSelfMoves();
-                }
-                else
-                {
-                    opponentActiveIndex = newIndex;
-                    opponentHpPercentBySlot[newIndex] = action.TargetRemainingHpPercent;
-                    if (action.RevealedPachimon is { } revealed)
-                    {
-                        opponentPachimonIdBySlot[newIndex] = revealed.PachimonId;
-                    }
-                }
-
-                return;
-            }
-
-            if (action.Type != ActionType.Move)
-            {
-                return;
-            }
-
-            if (actorIsSelf)
-            {
-                opponentHpPercentBySlot[opponentActiveIndex] = action.TargetRemainingHpPercent;
-                ConsumeSelfPp(action.MoveId);
+                selfHpPercentBySlot[partyIndex] = hpPercent;
+                selfFaintedBySlot[partyIndex] = hpPercent <= 0;
             }
             else
             {
-                selfHpPercentBySlot[selfActiveIndex] = action.TargetRemainingHpPercent;
-                selfFaintedBySlot[selfActiveIndex] = action.TargetFainted;
+                opponentHpPercentBySlot[partyIndex] = hpPercent;
+            }
+        }
+
+        private void ApplySwitchIn(bool isSelf, SwitchedInEvent switchedIn)
+        {
+            var index = switchedIn.PartyIndex;
+            if (isSelf)
+            {
+                selfActiveIndex = index;
+                selfHpPercentBySlot[index] = switchedIn.HpPercent;
+                RefreshSelfMoves();
+            }
+            else
+            {
+                opponentActiveIndex = index;
+                opponentHpPercentBySlot[index] = switchedIn.HpPercent;
+                if (switchedIn.RevealedPachimonId is { } pachimonId)
+                {
+                    opponentPachimonIdBySlot[index] = pachimonId;
+                }
             }
         }
 
