@@ -26,7 +26,9 @@ C#/MagicOnionのバトルサーバーと、ClientとBattleServerで共有する`
 - `record`を使う場合、Unity向けに`IsExternalInitPolyfill.cs`を同梱している(消さない)
 - BattleCoreは`UnityEngine`・MagicOnion・通信の型・マスターデータの生成型に依存させない。入口は`BattleEngine.ProcessTurn`だけにし、
   乱数は`IRandomSource`、タイプ相性は`ITypeChart`で外から渡す
-- 技ごとの個別の効果は、Sectionを変えずにイベント(`MoveHitEvent`)のハンドラとして足す。天候・特性・持ち物のイベントは作らない
+- 技の効果は`IBattleEffect`の部品として足し、効く場面ごとのinterface(例: `ICriticalStageModifier`)を実装する。
+  場面のinterfaceは、使う効果と一緒に足す。効果が無い技の`MoveData.Effects`は`Array.Empty`のままにする
+- マスタの効果の行から部品への変換は、`Battle/MoveEffectFactory.cs`に置く(BattleCoreをマスタの型に依存させない)
 - 通信契約のPayloadはMessagePackの`[MessagePackObject]`と`[property: Key(n)]`で番号を付ける。Clientと同時に
   更新されないことを考え、既存のキーの番号は変えない
 - 通信契約を変えたら、Client側の`IBattleConnection`(Domain)・`RealtimeBattleConnection`、
