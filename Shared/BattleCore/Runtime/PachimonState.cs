@@ -3,14 +3,39 @@ using System.Collections.Generic;
 
 namespace Atlas.BattleCore
 {
-    // 選出された1体の対戦中の状態(現在HP等)。Statsは実効ステータス(生成時点で確定、
-    // 交代を跨いでも変化しない=ランク変動要素はミニマム版に無いため)。
+    public enum StatusCondition
+    {
+        None,
+        Burn,
+        Paralysis,
+        Poison,
+        BadPoison,
+        Sleep,
+        Freeze,
+    }
+
+    // 選出された1体の対戦中の状態(現在HP等)。Statsは実効ステータス(生成時点で確定)。
+    // 段階による変化はStatsに書き込まず、使うときに掛ける。
     public sealed class PachimonState
     {
         public ParticipantStats Stats { get; }
         public IReadOnlyList<MoveData> Moves { get; }
         public int CurrentHp { get; private set; }
         public bool IsFainted => CurrentHp <= 0;
+        public StatusCondition Status { get; internal set; }
+
+        // ねむりとこおりでは技を使おうとした回数、もうどくではダメージを受けた回数。
+        public int StatusCount { get; internal set; }
+        public VolatileState Volatile { get; private set; } = new();
+
+        internal int EffectiveSpeed
+        {
+            get
+            {
+                int speed = StatStages.Apply(Stats.Speed, Volatile.Stages[BattleStat.Speed]);
+                return Status == StatusCondition.Paralysis ? speed / 2 : speed;
+            }
+        }
 
         private readonly int[] currentPp;
         public IReadOnlyList<int> CurrentPp => currentPp;
@@ -36,7 +61,13 @@ namespace Atlas.BattleCore
         public void ApplyDamage(int amount)
         {
             CurrentHp = Math.Max(0, CurrentHp - amount);
+            if (IsFainted)
+            {
+                ResetVolatile();
+            }
         }
+
+        internal void ResetVolatile() => Volatile = new VolatileState();
 
         // 技使用時にPPを1消費する。命中/外れ/状態技に関わらず、技を選択した時点で消費する
         // (本家ポケモンの挙動に準拠)。PP0の技を選ばせないのは呼び出し側(UI)の責務であり、

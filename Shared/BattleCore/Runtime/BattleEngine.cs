@@ -32,8 +32,8 @@ namespace Atlas.BattleCore
             foreach (var (side, action) in order)
             {
                 var outcome = action.Kind == ActionKind.Switch
-                    ? ExecuteSwitch(state, side, action)
-                    : ExecuteMove(state, side, action, typeChart, random);
+                    ? ExecuteSwitch(state, side, action, forcedSwitchTurn)
+                    : MoveExecutor.Execute(state, side, action, typeChart, random);
 
                 actions.Add(outcome.Log);
 
@@ -47,6 +47,12 @@ namespace Atlas.BattleCore
             // 実際に処理されなかった側(非行動・強制交代未対応・タイムアウト)をSkipとして報告する。
             AppendSkipIfNeeded(actions, state, BattleSideId.Player1, p1Effective, forcedSwitchTurn);
             AppendSkipIfNeeded(actions, state, BattleSideId.Player2, p2Effective, forcedSwitchTurn);
+
+            if (!forcedSwitchTurn)
+            {
+                state.Player1.Active.Volatile.TurnsOnField++;
+                state.Player2.Active.Volatile.TurnsOnField++;
+            }
 
             var playersRequiringForcedSwitch = battleEnd is null
                 ? CollectPlayersRequiringForcedSwitch(state)
@@ -85,10 +91,10 @@ namespace Atlas.BattleCore
         }
 
         private static (ActionLog Log, BattleEndResult? BattleEnd) ExecuteSwitch(
-            BattleState state, BattleSideId side, PlayerAction action)
+            BattleState state, BattleSideId side, PlayerAction action, bool forcedSwitchTurn)
         {
             var battleSide = state.GetSide(side);
-            battleSide.SwitchTo(action.PartySlot);
+            battleSide.SwitchTo(action.PartySlot, forcedSwitchTurn);
 
             var log = new ActionLog(side, BattleActionKind.Switch, MoveIndex: null, action.PartySlot,
                 new BattleEvent[] { new SwitchedInEvent(side, action.PartySlot, battleSide.Active.CurrentHp) });
@@ -96,77 +102,7 @@ namespace Atlas.BattleCore
             return (log, null);
         }
 
-        private static (ActionLog Log, BattleEndResult? BattleEnd) ExecuteMove(
-            BattleState state,
-            BattleSideId side,
-            PlayerAction action,
-            ITypeChart typeChart,
-            IRandomSource random)
-        {
-            var attackerSide = state.GetSide(side);
-
-            // 自身が同ターン中の先行行動で既に瀕死になっている場合は非行動(Skip)扱い。
-            if (attackerSide.Active.IsFainted)
-            {
-                return (SkipLog(side, Array.Empty<BattleEvent>()), null);
-            }
-
-            var defenderSideId = state.GetOpponentSideId(side);
-            var defenderSide = state.GetSide(defenderSideId);
-            var attacker = attackerSide.Active;
-            var defender = defenderSide.Active;
-            var move = attacker.Moves[action.MoveIndex];
-
-            // PP消費: 命中/外れ/状態技に関わらず、技を選択した時点で1消費する
-            attacker.ConsumeMovePp(action.MoveIndex);
-
-            var events = new List<BattleEvent> { new MoveUsedEvent(side, action.MoveIndex) };
-            var log = new ActionLog(side, BattleActionKind.Move, action.MoveIndex, PartySlot: null, events);
-
-            // 命中判定Section
-            if (!TurnResolver.RollHit(move, random))
-            {
-                events.Add(new MoveMissedEvent(side));
-                return (log, null);
-            }
-
-            // 状態技(category=status)は追加効果を実装しない都合上、現状は効果なし。
-            if (move.Category == MoveCategory.Status)
-            {
-                return (log, null);
-            }
-
-            // ダメージ付与Section(内部でダメージ計算Section: 攻撃力/防御力決定・ダメージ算出)
-            var damageResult = DamageCalculator.Calculate(attacker.Stats, defender.Stats, move, typeChart, random);
-            if (damageResult.Effectiveness == EffectivenessResult.Immune)
-            {
-                events.Add(new NoEffectEvent(defenderSideId, defenderSide.ActiveIndex));
-                return (log, null);
-            }
-
-            defender.ApplyDamage(damageResult.Damage);
-            events.Add(new MoveDamagedEvent(defenderSideId, defenderSide.ActiveIndex, damageResult.Damage,
-                defender.CurrentHp, damageResult.Critical, damageResult.Effectiveness));
-
-            // 瀕死チェックSection
-            BattleEndResult? battleEnd = null;
-            if (defender.IsFainted)
-            {
-                events.Add(new FaintedEvent(defenderSideId, defenderSide.ActiveIndex));
-                if (defenderSide.AllFainted)
-                {
-                    battleEnd = new BattleEndResult(side, BattleEndReason.AllFainted);
-                }
-                else
-                {
-                    defenderSide.RequiresForcedSwitch = true;
-                }
-            }
-
-            return (log, battleEnd);
-        }
-
-        private static ActionLog SkipLog(BattleSideId side, IReadOnlyList<BattleEvent> events) =>
+        internal static ActionLog SkipLog(BattleSideId side, IReadOnlyList<BattleEvent> events) =>
             new(side, BattleActionKind.Skip, MoveIndex: null, PartySlot: null, events);
 
         private static IReadOnlyList<BattleSideId> CollectPlayersRequiringForcedSwitch(BattleState state)

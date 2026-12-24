@@ -33,7 +33,7 @@ namespace Atlas.BattleCore
             ActiveIndex = activeIndex;
         }
 
-        internal void SwitchTo(int partySlot)
+        internal void SwitchTo(int partySlot, bool forcedSwitchTurn)
         {
             if (partySlot < 0 || partySlot >= Party.Count)
             {
@@ -45,8 +45,18 @@ namespace Atlas.BattleCore
                 throw new ArgumentException("瀕死のパチモンには交代できません。", nameof(partySlot));
             }
 
+            Active.ResetVolatile();
+            if (Active.Status == StatusCondition.BadPoison)
+            {
+                Active.StatusCount = 0;
+            }
+
             ActiveIndex = partySlot;
             RequiresForcedSwitch = false;
+
+            // 通常のターンに出たときは、そのターンの終わりの加算で0になるようにする。出たターンは数えないため。
+            Active.ResetVolatile();
+            Active.Volatile.TurnsOnField = forcedSwitchTurn ? 0 : -1;
         }
     }
 
