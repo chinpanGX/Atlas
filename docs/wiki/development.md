@@ -349,7 +349,13 @@ make errors-gen   # errors.toml → Unity向けのC#のエラーコード(AtlasE
   別の場所なら`local.mk`(コミットしない)に`DOTNET := <パス>`を書く
 - gRPC基盤のタグを上げるときは、`Makefile`の`VOLTECH_TAG`・`Server/Cargo.toml`・Clientの`manifest.json`の3か所をそろえる
 
-## 7. CI(GitHub Actions)
+## 7. PRとCI(GitHub Actions)
+
+`develop`に入る前に失敗に気づけるよう、`develop`へは直接pushせず、PRを通す。
+
+1. `develop`から`feature/<名前>`(機能)か`bugfix/<名前>`(修正)を切る
+2. `make check`を通してからpushし、`develop`へのPRを作る
+3. CIが通ったら、マージコミットで取り込む
 
 `develop`へのpushとPRで、変更したパスに関係するものだけが走る。生成物を作ってコミットすることはしない
 (生成物は、それを使うコードと同じコミットに手元で入れる)。
