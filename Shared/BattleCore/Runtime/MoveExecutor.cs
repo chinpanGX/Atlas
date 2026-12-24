@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -11,18 +12,21 @@ namespace Atlas.BattleCore
             BattleSideId side,
             PlayerAction action,
             ITypeChart typeChart,
-            IRandomSource random)
+            IRandomSource random,
+            bool opponentWillMove,
+            bool opponentSwitched)
         {
             var attackerSide = state.GetSide(side);
 
             // 自身が同ターン中の先行行動で既に瀕死になっている場合は非行動(Skip)扱い。
             if (attackerSide.Active.IsFainted)
             {
-                return (BattleEngine.SkipLog(side, System.Array.Empty<BattleEvent>()), null);
+                return (BattleEngine.SkipLog(side, Array.Empty<BattleEvent>()), null);
             }
 
             var attacker = attackerSide.Active;
-            var move = attacker.Moves[action.MoveIndex];
+            var move = BattleEngine.MoveOf(state, side, action);
+            bool struggle = action.Kind == ActionKind.Struggle;
 
             var events = new List<BattleEvent>();
             var log = new ActionLog(side, BattleActionKind.Move, action.MoveIndex, PartySlot: null, events);
@@ -35,10 +39,18 @@ namespace Atlas.BattleCore
             }
 
             // PP消費: 命中/外れ/状態技に関わらず、技を選択した時点で1消費する
-            attacker.ConsumeMovePp(action.MoveIndex);
-            events.Add(new MoveUsedEvent(side, action.MoveIndex));
+            if (!struggle)
+            {
+                attacker.ConsumeMovePp(action.MoveIndex);
+            }
 
-            var context = new EffectContext(state, side, move, random, events);
+            events.Add(new MoveUsedEvent(side, action.MoveIndex, struggle ? 0 : 1));
+
+            var context = new EffectContext(state, side, move, random, events)
+            {
+                OpponentWillMove = opponentWillMove,
+                OpponentSwitched = opponentSwitched,
+            };
             var (battleEnd, failed) = Use(context, typeChart);
 
             // 威力の計算で前の値を読めるように、技の処理が終わってから書き換える。
@@ -55,7 +67,8 @@ namespace Atlas.BattleCore
             bool attack = move.Category != MoveCategory.Status;
             bool targetsOpponent = attack || move.Effects.OfType<IAfterHitEffect>().Any(e => e.AffectsOpponent);
 
-            if (targetsOpponent && defender.IsFainted)
+            if (!move.Effects.OfType<IUseCondition>().All(c => c.IsMet(context))
+                || (targetsOpponent && defender.IsFainted))
             {
                 events.Add(new MoveFailedEvent(context.UserSide));
                 return (null, true);
@@ -73,9 +86,19 @@ namespace Atlas.BattleCore
                 }
             }
 
-            // まもるで止める処理は、ここ(命中の前)に入る。
+            if (Has<ProtectEffect>(move))
+            {
+                return (null, !Protect(context));
+            }
+
             if (targetsOpponent)
             {
+                if (defender.Volatile.Protecting)
+                {
+                    events.Add(new ProtectionEvent(context.TargetSide, Blocked: true));
+                    return (Miss(context, faintSelf), false);
+                }
+
                 int evasion = Has<IgnoreTargetStagesEffect>(move) ? 0 : defender.Volatile.Stages[BattleStat.Evasion];
                 if (!Has<AlwaysHitEffect>(move) && !TurnResolver.RollHit(
                         move, context.Random, attackerVolatile.Stages[BattleStat.Accuracy] - evasion))
@@ -118,6 +141,28 @@ namespace Atlas.BattleCore
             return (ResolveUserFaint(context, faintSelf), failed);
         }
 
+        // 戻り値は、体勢に入れたか。
+        private static bool Protect(EffectContext context)
+        {
+            const int maxChain = 6;
+            var user = context.User.Volatile;
+
+            // 後から技が来ないときは、乱数を引かずに失敗にする。
+            bool success = context.OpponentWillMove
+                && (user.ProtectChain == 0
+                    || context.Random.NextInt(1, (int)Math.Pow(3, user.ProtectChain)) == 1);
+            if (!success)
+            {
+                context.Events.Add(new MoveFailedEvent(context.UserSide));
+                return false;
+            }
+
+            user.Protecting = true;
+            user.ProtectChain = Math.Min(user.ProtectChain + 1, maxChain);
+            context.Events.Add(new ProtectionEvent(context.UserSide, Blocked: false));
+            return true;
+        }
+
         // 戻り値は、相手が全滅したときの決着。
         private static BattleEndResult? Damage(
             EffectContext context, VolatileState attackerVolatile, ITypeChart typeChart)
@@ -131,21 +176,25 @@ namespace Atlas.BattleCore
             bool useTargetAttack = Has<UseTargetAttackEffect>(move);
             bool usePhysicalDefense = Has<UsePhysicalDefenseEffect>(move);
             var attackStages = useTargetAttack ? defender.Volatile.Stages : attackerVolatile.Stages;
+            var multiHit = move.Effects.OfType<MultiHitEffect>().FirstOrDefault();
+            int hits = multiHit is null ? 1 : multiHit.Hits > 0 ? multiHit.Hits : RollHitCount(context.Random);
+
+            // 確率で変わる威力があるため、回数を引いた後に1度だけ決める。
+            int power = move.Effects.OfType<IPowerModifier>()
+                .Aggregate(move.BasePower, (current, modifier) => modifier.ModifyPower(current, context));
             var modifiers = new DamageModifiers
             {
+                Power = power,
                 AttackStage = attackStages[physical ? BattleStat.Attack : BattleStat.SpAttack],
                 DefenseStage = Has<IgnoreTargetStagesEffect>(move)
                     ? 0
                     : defender.Volatile.Stages[
                         physical || usePhysicalDefense ? BattleStat.Defense : BattleStat.SpDefense],
-                Burned = attacker.Status == StatusCondition.Burn,
+                Burned = attacker.Status == StatusCondition.Burn && !Has<DoublePowerIfSelfStatusEffect>(move),
                 UseTargetAttack = useTargetAttack,
                 UsePhysicalDefense = usePhysicalDefense,
                 SuperEffectiveOnWater = Has<SuperEffectiveOnWaterEffect>(move),
             };
-
-            var multiHit = move.Effects.OfType<MultiHitEffect>().FirstOrDefault();
-            int hits = multiHit is null ? 1 : multiHit.Hits > 0 ? multiHit.Hits : RollHitCount(context.Random);
             int count = 0;
             while (count < hits && !defender.IsFainted)
             {

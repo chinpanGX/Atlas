@@ -24,6 +24,10 @@ namespace Atlas.BattleCore
         internal MoveData Move { get; }
         internal IRandomSource Random { get; }
         internal List<BattleEvent> Events { get; }
+
+        // このターンの、まだ処理していない相手の行動に技があるか。
+        internal bool OpponentWillMove { get; init; }
+        internal bool OpponentSwitched { get; init; }
         internal PachimonState User => State.GetSide(UserSide).Active;
         internal PachimonState Target => State.GetSide(TargetSide).Active;
 

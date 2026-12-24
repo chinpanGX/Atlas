@@ -26,6 +26,12 @@ namespace Atlas.BattleCore
 
         internal void ClearTurnFlags()
         {
+            // まもるが成功しなかったターンで、続けた回数は途切れる。
+            if (!Protecting)
+            {
+                ProtectChain = 0;
+            }
+
             Flinched = false;
             Protecting = false;
             TookMoveDamage = false;

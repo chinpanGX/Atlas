@@ -161,6 +161,25 @@ namespace Atlas.BattleCore
             context.DamageUser(DamageCalculator.RoundedPercent(context.DamageDealt, Percent), HpChangeCause.Recoil);
     }
 
+    public sealed record RechargeEffect : IAfterHitEffect
+    {
+        public bool AffectsOpponent => false;
+
+        public void Apply(EffectContext context) => context.User.Volatile.MustRecharge = true;
+    }
+
+    // わるあがきだけが持つ。与えたダメージではなく最大HPで決まる。
+    internal sealed record StruggleRecoilEffect : IRecoilEffect
+    {
+        private const int Percent = 25;
+
+        public bool AffectsOpponent => false;
+
+        public void Apply(EffectContext context) =>
+            context.DamageUser(
+                DamageCalculator.RoundedPercent(context.User.Stats.Hp, Percent), HpChangeCause.Struggle);
+    }
+
     public sealed record CrashOnMissEffect(int Percent) : IAfterMissEffect
     {
         public void Apply(EffectContext context) =>

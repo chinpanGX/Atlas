@@ -33,20 +33,21 @@ namespace Atlas.BattleCore
             var (sideB, actionB) = actions[1];
 
             bool aFirst;
-            if (actionA.Kind != actionB.Kind)
+            bool aSwitches = actionA.Kind == ActionKind.Switch;
+            if (aSwitches != (actionB.Kind == ActionKind.Switch))
             {
                 // 交代 > 技
-                aFirst = actionA.Kind == ActionKind.Switch;
+                aFirst = aSwitches;
             }
-            else if (actionA.Kind == ActionKind.Switch)
+            else if (aSwitches)
             {
                 // 両者交代: どちらが先でも盤面に影響しないためP1を先とする
                 aFirst = true;
             }
             else
             {
-                int priorityA = state.GetSide(sideA).Active.Moves[actionA.MoveIndex].Priority;
-                int priorityB = state.GetSide(sideB).Active.Moves[actionB.MoveIndex].Priority;
+                int priorityA = BattleEngine.MoveOf(state, sideA, actionA).Priority;
+                int priorityB = BattleEngine.MoveOf(state, sideB, actionB).Priority;
                 int speedA = state.GetSide(sideA).Active.EffectiveSpeed;
                 int speedB = state.GetSide(sideB).Active.EffectiveSpeed;
                 aFirst = priorityA != priorityB ? priorityA > priorityB

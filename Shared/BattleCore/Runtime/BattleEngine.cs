@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Atlas.BattleCore
 {
@@ -7,6 +8,13 @@ namespace Atlas.BattleCore
     // Hub実装)はターン処理Section以下の内部構造(Section)を知らなくてよい。
     public static class BattleEngine
     {
+        private static readonly MoveData StruggleMove =
+            new(ElementType.Normal, MoveCategory.Physical, BasePower: 50, Accuracy: 100, MaxPp: 1)
+            {
+                Typeless = true,
+                Effects = new IBattleEffect[] { new AlwaysHitEffect(), new StruggleRecoilEffect() },
+            };
+
         public static TurnResult ProcessTurn(
             BattleState state,
             PlayerAction? player1Action,
@@ -21,6 +29,16 @@ namespace Atlas.BattleCore
             PlayerAction? p1Effective = ResolveForcedSwitch(state.Player1, player1Action);
             PlayerAction? p2Effective = ResolveForcedSwitch(state.Player2, player2Action);
 
+            // 反動で動けない側は、何を選んでいても行動しない。強制交代のターンは数えない。
+            if (!forcedSwitchTurn)
+            {
+                p1Effective = state.Player1.Active.Volatile.MustRecharge ? null : p1Effective;
+                p2Effective = state.Player2.Active.Volatile.MustRecharge ? null : p2Effective;
+            }
+
+            ThrowIfStruggleBlocked(state.Player1, p1Effective);
+            ThrowIfStruggleBlocked(state.Player2, p2Effective);
+
             // 状態を変える前に調べる。同じターンに相手が交代すると解除されるが、選んだ時点では交代できないため。
             ThrowIfSwitchBlocked(state.Player1, p1Effective);
             ThrowIfSwitchBlocked(state.Player2, p2Effective);
@@ -34,11 +52,18 @@ namespace Atlas.BattleCore
             BattleEndResult? battleEnd = null;
 
             // 行動実行Section: 行動順に1体ずつ処理。全滅による決着が付いたら即座に打ち切る。
-            foreach (var (side, action) in order)
+            for (int i = 0; i < order.Count; i++)
             {
+                var (side, action) = order[i];
+                var opponentId = state.GetOpponentSideId(side);
+                bool opponentWillMove = order.Skip(i + 1)
+                    .Any(o => o.Side == opponentId && o.Action.Kind != ActionKind.Switch);
+                bool opponentSwitched = order.Any(o => o.Side == opponentId && o.Action.Kind == ActionKind.Switch);
+
                 var outcome = action.Kind == ActionKind.Switch
                     ? ExecuteSwitch(state, side, action, forcedSwitchTurn)
-                    : MoveExecutor.Execute(state, side, action, typeChart, random);
+                    : MoveExecutor.Execute(
+                        state, side, action, typeChart, random, opponentWillMove, opponentSwitched);
 
                 actions.Add(outcome.Log);
 
@@ -101,6 +126,17 @@ namespace Atlas.BattleCore
             }
         }
 
+        private static void ThrowIfStruggleBlocked(BattleSide side, PlayerAction? action)
+        {
+            if (action is { Kind: ActionKind.Struggle } && side.Active.CurrentPp.Any(pp => pp > 0))
+            {
+                throw new ArgumentException("PPが残っている間は、わるあがきを選べません。", nameof(action));
+            }
+        }
+
+        internal static MoveData MoveOf(BattleState state, BattleSideId side, PlayerAction action) =>
+            action.Kind == ActionKind.Struggle ? StruggleMove : state.GetSide(side).Active.Moves[action.MoveIndex];
+
         private static void AppendSkipIfNeeded(
             List<ActionLog> actions, BattleState state, BattleSideId side, PlayerAction? effectiveAction, bool forcedSwitchTurn)
         {
@@ -110,8 +146,22 @@ namespace Atlas.BattleCore
             }
 
             // 交代を待っていた側や、倒れた側には「行動できなかった」と知らせない。
-            bool silent = forcedSwitchTurn || state.GetSide(side).Active.IsFainted;
-            actions.Add(SkipLog(side, silent ? Array.Empty<BattleEvent>() : new BattleEvent[] { new CouldNotActEvent(side) }));
+            var active = state.GetSide(side).Active;
+            var events = new List<BattleEvent>();
+            if (!forcedSwitchTurn && !active.IsFainted)
+            {
+                if (active.Volatile.MustRecharge)
+                {
+                    active.Volatile.MustRecharge = false;
+                    events.Add(new ActionPreventedEvent(side, ActionPreventionReason.Recharge));
+                }
+                else
+                {
+                    events.Add(new CouldNotActEvent(side));
+                }
+            }
+
+            actions.Add(SkipLog(side, events));
         }
 
         private static (ActionLog Log, BattleEndResult? BattleEnd) ExecuteSwitch(

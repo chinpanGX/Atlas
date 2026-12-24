@@ -21,7 +21,7 @@ namespace Atlas.BattleCore
 
     public abstract record BattleEvent;
 
-    public sealed record MoveUsedEvent(BattleSideId Side, int MoveIndex) : BattleEvent;
+    public sealed record MoveUsedEvent(BattleSideId Side, int MoveIndex, int PpCost = 1) : BattleEvent;
 
     public sealed record MoveMissedEvent(BattleSideId Side) : BattleEvent;
 
@@ -89,6 +89,9 @@ namespace Atlas.BattleCore
     public sealed record StatsResetEvent(BattleSideId Side) : BattleEvent;
 
     public sealed record MoveFailedEvent(BattleSideId Side) : BattleEvent;
+
+    // Blockedがfalseなら体勢に入った、trueなら技を防いだ。Sideは守る側。
+    public sealed record ProtectionEvent(BattleSideId Side, bool Blocked) : BattleEvent;
 
     public sealed record MultiHitEvent(BattleSideId TargetSide, int Count) : BattleEvent;
 

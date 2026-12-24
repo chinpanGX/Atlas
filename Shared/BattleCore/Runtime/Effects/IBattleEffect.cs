@@ -27,6 +27,18 @@ namespace Atlas.BattleCore
         void Apply(EffectContext context);
     }
 
+    // 満たさなければ、技は失敗する。
+    public interface IUseCondition : IBattleEffect
+    {
+        bool IsMet(EffectContext context);
+    }
+
+    // 基本の値を求める前に、威力を変える。
+    public interface IPowerModifier : IBattleEffect
+    {
+        int ModifyPower(int power, EffectContext context);
+    }
+
     public sealed record RaiseCriticalStageEffect(int Amount) : ICriticalStageModifier
     {
         public int ModifyCriticalStage(int stage) => stage + Amount;

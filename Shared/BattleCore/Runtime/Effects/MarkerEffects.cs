@@ -19,4 +19,6 @@ namespace Atlas.BattleCore
     public sealed record SuperEffectiveOnWaterEffect : IBattleEffect;
 
     public sealed record BlockedByTypeImmunityEffect : IBattleEffect;
+
+    public sealed record ProtectEffect : IBattleEffect;
 }
