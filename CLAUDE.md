@@ -80,6 +80,13 @@ APIサーバー・C#/MagicOnionのバトルサーバーで構成する。この�
 
 ## 作業時の注意
 
+- **APIサーバー(`Server/`)の手書きのコードは、利用者が学習のために自分で書く。Claudeは作らない。書き換えもしない。**
+  対象は`Server/`の`src/`・`tests/`・`examples/`・`migrations/`・`build.rs`・`Cargo.toml`
+  (`.claude/settings.json`の`permissions.deny`でも止めている。シェルのコマンドで書き換えて回避しない)
+  - Server側の変更が要る作業では、変える場所・方針・守るルールを説明する。その後は利用者が書くのを待つ。コードの全文は頼まれたときだけ示す
+  - 利用者が書いたコードのレビュー、ビルドとテストの実行、エラーの原因の調査は行う
+  - 生成物(`Server/src/master/generated/`・`Server/master_data/*.json`)は、これまでどおりスキルで生成し直してよい
+  - `Shared/`・Client・BattleServer・wikiは、これまでどおりClaudeが書く
 - マスターデータのスキーマ/CSVを変更したら `master-data-pipeline` スキルで生成物を再配置する
   (テーブル・Enumの追加は `master-data-schema-add` スキル)
 - pachimonマスタにパチモンを追加したら `pachimon-thumbnail` スキルで仮のサムネイルを生成し、Addressablesに登録する

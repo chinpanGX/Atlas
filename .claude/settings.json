@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/Server/src/**)",
+      "Edit(/Server/tests/**)",
+      "Edit(/Server/examples/**)",
+      "Edit(/Server/migrations/**)",
+      "Edit(/Server/build.rs)",
+      "Edit(/Server/Cargo.toml)"
+    ]
+  }
+}
