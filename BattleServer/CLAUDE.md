@@ -36,8 +36,8 @@ C#/MagicOnionのバトルサーバーと、ClientとBattleServerで共有する`
 ### BattleServer
 
 - private フィールドは`camelCase`(アンダースコアを付けない)。コンストラクタの引数と同じ名前になる場合は`this.`で区別する
-- 命名ルールは直下の`.editorconfig`にあり、`Directory.Build.props`の`EnforceCodeStyleInBuild`で`dotnet build`でも
-  警告(IDE1006)になる。ビルドの警告を0に保つ
+- 命名ルールは直下の`.editorconfig`にあり、`Directory.Build.props`の`EnforceCodeStyleInBuild`で`dotnet build`が
+  エラー(IDE1006)で失敗する。ビルドの警告を0に保つ
 - `Nullable`は有効。`null`を許す型には`?`を付ける
 - `BattleSession`のフィールドは、必ず`session.Gate`を取得してから読み書きする(Hubの呼び出しとタイマーの発火が
   別のスレッドから来るため)。Gateを取ったまま内部APIを待つ箇所がある(参加時のパーティ取得、選出時の所持データ取得)
