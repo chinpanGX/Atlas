@@ -1,4 +1,4 @@
-.PHONY: dev db server battle images seed stop proto-gen errors-gen check check-proto check-battle check-server
+.PHONY: dev db server battle images seed stop proto-gen errors-gen check check-proto check-battle check-server pipeline-setup
 
 # BattleServerはnet10.0。Git BashのPATHではUnity付属の.NET 8 SDKが先に見つかるため、.NET 10 SDKを明示する
 # (別の場所にある場合は `make dev DOTNET=<dotnetのパス>` で上書き)
@@ -81,6 +81,10 @@ check-server:
 	$(MAKE) --no-print-directory -C Server fmt-check
 	cd Server && cargo clippy --all-targets
 	cd Server && cargo test
+
+# マスタデータの生成ツールを取得してビルドする(生成の前に実行する)
+pipeline-setup:
+	@DOTNET="$(DOTNET)" bash scripts/setup-pipeline.sh
 
 # マスタデータをDBへ投入(投入後はServerを再起動する)
 seed:
