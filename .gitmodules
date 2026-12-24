@@ -1,8 +1,0 @@
-[submodule "master-data-pipeline"]
-	path = master-data-pipeline
-	url = git@github.com:chinpanGX/master-data-pipeline.git
-	branch = main
-[submodule "UnityScreenNavigator"]
-	path = UnityScreenNavigator
-	url = git@github.com:chinpanGX/UnityScreenNavigator.git
-	branch = develop

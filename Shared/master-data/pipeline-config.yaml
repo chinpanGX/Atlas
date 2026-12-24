@@ -1,0 +1,37 @@
+# master-data-pipelineの設定の正本。make pipeline-setupがconfig.yamlへ毎回上書きするので、直すのはこのファイル。
+# パスは、master-data-pipeline/からの相対で書く。
+preprocessing:
+  csv_dir: ../Shared/master-data/csv
+  normalized_csv_dir: out/normalized_csv
+
+csharp_codegen:
+  tables_dir: ../Shared/master-data/schema/tables
+  enums_dir: ../Shared/master-data/schema/enums
+  output_dir: out/generated_csharp
+  # csharp_converter.csprojのRootNamespaceと一致させる(違うとbuild-clientが失敗する)
+  namespace: Atlas.MasterData
+
+csharp_converter:
+  tables_dir: ../Shared/master-data/schema/tables
+  csv_dir: out/normalized_csv
+  generated_csharp_dir: out/generated_csharp
+  output_path: out/masterdata.bytes
+
+server_codegen:
+  tables_dir: ../Shared/master-data/schema/tables
+  enums_dir: ../Shared/master-data/schema/enums
+  csv_dir: out/normalized_csv
+  output_rust_dir: out/generated_rust
+  output_json_dir: out/server
+
+copy_destinations:
+  models_dest_dir: ../Client/AtlasUnityProject/Assets/Scripts/MasterData/Models
+  enums_dest_dir: ../Client/AtlasUnityProject/Assets/Scripts/MasterData/Enums
+  client_loader_dest_dir: ../Client/AtlasUnityProject/Assets/Scripts/MasterData
+  client_bytes_dest_dir: ../Client/AtlasUnityProject/Assets/Addressables/MasterData
+  realtime_models_dest_dir: ../BattleServer/MasterData/Models
+  realtime_enums_dest_dir: ../BattleServer/MasterData/Enums
+  realtime_loader_dest_dir: ../BattleServer/MasterData
+  realtime_bytes_dest_dir: ../BattleServer/MasterData/Bytes
+  server_rust_dest_dir: ../Server/src/master/generated
+  server_json_dest_dir: ../Server/master_data

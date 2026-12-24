@@ -65,8 +65,9 @@ APIサーバー(Rust/axum)        バトルサーバー(C#/MagicOnion)
 | `Shared/master-data/` | マスターデータのスキーマとCSV(正本) |
 | `Shared/proto/` | ClientとAPIサーバーの通信の定義(`.proto`、パッケージ`atlas.v1`。正本) |
 | `Shared/errors.toml` | APIサーバーの業務エラー(domain `atlas`。正本) |
-| `master-data-pipeline/`(submodule) | マスターデータの生成ツール(自作) |
-| `UnityScreenNavigator/`(submodule) | 画面遷移ライブラリ(USN)のフォーク |
+| `master-data-pipeline/` | マスターデータの生成ツール(自作。別のリポジトリで、`make pipeline-setup`でcloneする。gitに入れない) |
+
+画面遷移ライブラリ(USN)の[フォーク](https://github.com/chinpanGX/UnityScreenNavigator)はこのリポジトリに置かず、Clientの`manifest.json`からgitのURLとタグで参照する。
 
 起動手順・環境変数は[開発環境ガイド](wiki/development.md)を参照。
 
@@ -573,7 +574,7 @@ ULIDではなく`(player_id, item_id)`の複合主キーにしている。
 ### 5.1 生成と配布
 
 正本は`Shared/master-data/`のスキーマ(`schema/tables/*.yaml`・`schema/enums/*.yaml`)とCSV。
-自作の`master-data-pipeline`(submodule)がこれを読み込み、各所向けの生成物を作って配置する。
+自作の`master-data-pipeline`がこれを読み込み、各所向けの生成物を作って配置する。
 手順は`master-data-pipeline`スキルと、テーブル・Enumの追加は`master-data-schema-add`スキルを参照。
 
 | 配布先 | 生成物 | 読み込み方 |
@@ -714,7 +715,7 @@ Unity(`Client/AtlasUnityProject/`)。コーディング規約は[Client/AtlasUni
 | リアクティブ(View→Presenterの通知) | R3 | Git |
 | UIのアニメーション | LitMotion | Git |
 | アセット管理 | Addressables | Unity |
-| 画面遷移 | UnityScreenNavigator(USN)のフォーク | submodule(`file:`) |
+| 画面遷移 | UnityScreenNavigator(USN)のフォーク | Git(タグ) |
 | 共通ユーティリティ(ローダー、暗号化セーブ、`IMessageBroker`等) | Supplement | Git(タグ) |
 | 画面をまたぐ通知 | ZeroMessenger(Supplementの`IMessageBroker`経由でだけ使う) | NuGetForUnity |
 | マスターデータ | MasterMemory + MessagePack(本体とSource Generator) | NuGetForUnity |

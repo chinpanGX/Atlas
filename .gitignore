@@ -30,3 +30,6 @@ deploy/server_status.toml
 
 # ビルド成果物
 BuildCache/
+
+# マスタデータの生成ツール(make pipeline-setup が取ってくる)
+/master-data-pipeline/

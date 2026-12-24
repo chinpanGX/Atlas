@@ -70,6 +70,6 @@ dotnet_naming_symbols.unity_serialized_field_symbols.applicable_kinds =
 dotnet_naming_symbols.unity_serialized_field_symbols.resharper_applicable_kinds = unity_serialised_field
 dotnet_naming_symbols.unity_serialized_field_symbols.resharper_required_modifiers = instance
 
-# サードパーティのコード(画面遷移ライブラリのフォーク、NuGetForUnityで入れたパッケージ)は対象外。
-[{UnityScreenNavigator/**.cs,Client/AtlasUnityProject/Assets/Packages/**.cs}]
+# サードパーティのコード(NuGetForUnityで入れたパッケージ)は対象外。
+[Client/AtlasUnityProject/Assets/Packages/**.cs]
 generated_code = true
