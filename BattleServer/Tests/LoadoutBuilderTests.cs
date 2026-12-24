@@ -1,7 +1,11 @@
 using Atlas.BattleCore;
 using Atlas.BattleServer.Battle;
 using Atlas.MasterData;
+using Atlas.MasterData.Enums;
+using Atlas.MasterData.Models;
 using Microsoft.Extensions.Configuration;
+using MoveCategory = Atlas.BattleCore.MoveCategory;
+using MasterMoveCategory = Atlas.MasterData.Enums.MoveCategory;
 
 namespace Atlas.BattleServer.Tests
 {
@@ -58,6 +62,58 @@ namespace Atlas.BattleServer.Tests
             Assert.Throws<InvalidOperationException>(() => LoadoutBuilder.Build(Database, new OwnedPachimon(99999, NoEffort, [19])));
             Assert.Throws<InvalidOperationException>(() => LoadoutBuilder.Build(Database, new OwnedPachimon(1031, NoEffort, [99999])));
         }
+
+        [Fact]
+        public void Build_UsesMasterPriorityAndEffects()
+        {
+            var moves = LoadoutBuilder.Build(Database, new OwnedPachimon(1031, NoEffort, [93, 81, 19])).Moves;
+
+            Assert.Equal(1, moves[0].Data.Priority);
+            Assert.Empty(moves[0].Data.Effects);
+            Assert.Equal(0, moves[1].Data.Priority);
+            Assert.Equal([new RaiseCriticalStageEffect(1)], moves[1].Data.Effects);
+            Assert.Equal(0, moves[2].Data.Priority);
+            Assert.Same(Array.Empty<IBattleEffect>(), moves[2].Data.Effects);
+        }
+
+        [Fact]
+        public void BuildMoveData_AllMoves_MatchPriorityAndCriticalLists()
+        {
+            var moves = Database.MovesDataTable.All
+                .Select(move => (move.MoveId, Data: LoadoutBuilder.BuildMoveData(Database, move)))
+                .ToList();
+
+            int CriticalStage(MoveData data) =>
+                data.Effects.OfType<ICriticalStageModifier>().Aggregate(0, (stage, effect) => effect.ModifyCriticalStage(stage));
+            IEnumerable<int> Ids(Func<MoveData, bool> predicate) =>
+                moves.Where(m => predicate(m.Data)).Select(m => m.MoveId).Order();
+
+            Assert.Equal([72, 93, 105, 111, 141, 147, 253], Ids(d => d.Priority != 0));
+            Assert.All(Ids(d => d.Priority != 0), id => Assert.Equal(1, moves.Single(m => m.MoveId == id).Data.Priority));
+            Assert.Equal([68, 76, 81, 90, 95, 115, 126, 131, 150, 162, 165, 182, 250], Ids(d => CriticalStage(d) == 1));
+            Assert.Equal([87, 229], Ids(d => CriticalStage(d) == 3));
+            Assert.Equal(15, moves.Count(m => m.Data.Effects.Count > 0));
+        }
+
+        [Theory]
+        [InlineData(6)]
+        [InlineData(-8)]
+        public void BuildMoveData_OutOfRangePriority_Throws(int priority)
+        {
+            Assert.Throws<InvalidOperationException>(() => LoadoutBuilder.BuildMoveData(Database, Move(priority)));
+        }
+
+        private static MovesData Move(int priority) => new()
+        {
+            MoveId = 1,
+            Name = "テスト",
+            MoveType = PachimonType.Normal,
+            Category = MasterMoveCategory.Physical,
+            BasePower = 40,
+            Accuracy = 100,
+            MaxPp = 10,
+            Priority = priority,
+        };
 
         [Fact]
         public void BuildTypeChart_UsesMasterEffectiveness()

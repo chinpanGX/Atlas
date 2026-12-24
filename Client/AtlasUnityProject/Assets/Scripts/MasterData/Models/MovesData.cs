@@ -19,5 +19,6 @@ namespace Atlas.MasterData.Models
         public int BasePower { get; set; }
         public int Accuracy { get; set; }
         public int MaxPp { get; set; }
+        public int Priority { get; set; }
     }
 }

@@ -1,4 +1,6 @@
-# 技マスタ。技の追加効果(状態異常・能力変化)は持たない。
+# 技マスタ。追加効果はmove_effectsに持つ(状態異常・能力変化の効果はまだ無い)。
+#
+# priority: 値が大きい技ほど先に動く。-7〜5。
 #
 # base_power: 状態技(category=status)は威力を持たないが、
 # このパイプラインはnullable型が無いため、状態技を追加する際は0を割り当てる運用とする
@@ -23,6 +25,9 @@ fields:
     type: int
   - name: max_pp
     type: int
+  - name: priority
+    type: int
+    targets: [client]
 validate:
   unique:
     - move_id

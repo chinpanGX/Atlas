@@ -1,6 +1,7 @@
 using Atlas.BattleCore;
 using Atlas.MasterData;
 using Atlas.MasterData.Enums;
+using Atlas.MasterData.Models;
 using BattleMoveCategory = Atlas.BattleCore.MoveCategory;
 using MasterMoveCategory = Atlas.MasterData.Enums.MoveCategory;
 
@@ -19,6 +20,10 @@ namespace Atlas.BattleServer.Battle
         // 経験値によるレベルアップが無いため、全パチモン共通の固定レベル。Client側の
         // PachimonStatCalculator.FixedLevelと同じ値にしておく必要がある。
         public const int FixedLevel = 50;
+
+        // 本家の優先度の幅。
+        private const int MinPriority = -7;
+        private const int MaxPriority = 5;
 
         public static ParticipantLoadout Build(MemoryDatabase database, OwnedPachimon owned)
         {
@@ -47,13 +52,31 @@ namespace Atlas.BattleServer.Battle
                         throw new InvalidOperationException($"move_id {moveId} is not in master data");
                     }
 
-                    return new LoadoutMove(
-                        moveId.ToString(),
-                        new MoveData(ToElementType(move.MoveType), ToMoveCategory(move.Category), move.BasePower, move.Accuracy, move.MaxPp));
+                    return new LoadoutMove(moveId.ToString(), BuildMoveData(database, move));
                 })
                 .ToList();
 
             return new ParticipantLoadout(owned.PachimonId, stats, moves);
+        }
+
+        public static MoveData BuildMoveData(MemoryDatabase database, MovesData move)
+        {
+            if (move.Priority < MinPriority || move.Priority > MaxPriority)
+            {
+                throw new InvalidOperationException($"move_id {move.MoveId} has out of range priority {move.Priority}");
+            }
+
+            var data = new MoveData(ToElementType(move.MoveType), ToMoveCategory(move.Category), move.BasePower, move.Accuracy, move.MaxPp)
+            {
+                Priority = move.Priority,
+            };
+            var effects = database.MoveEffectsDataTable.All
+                .Where(row => row.MoveId == move.MoveId)
+                .Select(MoveEffectFactory.Create)
+                .ToArray();
+
+            // MoveDataの比較が崩れないように、効果が無い技は既定の空配列のままにする。
+            return effects.Length == 0 ? data : data with { Effects = effects };
         }
 
         public static ITypeChart BuildTypeChart(MemoryDatabase database) => new MasterDataTypeChart(database);
