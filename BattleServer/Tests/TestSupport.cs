@@ -28,7 +28,8 @@ namespace Atlas.BattleServer.Tests
         public FakeInternalApi ApiServer { get; } = new();
 
         public BattleServerTestHost(
-            Action<BattleTimingOptions>? configureTiming = null, Action<MagicOnionOptions>? configureMagicOnion = null)
+            Action<BattleTimingOptions>? configureTiming = null, Action<MagicOnionOptions>? configureMagicOnion = null,
+            IParticipantDataSource? dataSource = null)
         {
             factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
@@ -52,7 +53,7 @@ namespace Atlas.BattleServer.Tests
 
                     services.AddSingleton<BattleInternalService.BattleInternalServiceClient>(ApiServer);
                     // Hubの進行だけを検証するため、選出個体の取得(Rustの内部API)は固定値に差し替える。
-                    services.AddSingleton<IParticipantDataSource, DummyParticipantDataSource>();
+                    services.AddSingleton(dataSource ?? new DummyParticipantDataSource());
                 });
             });
 

@@ -93,7 +93,7 @@ message ReportResultRequest {
   repeated string player1_selected_pachimon = 5;
   // player2 が選出した所持個体の ID。選出しなかったら空。
   repeated string player2_selected_pachimon = 6;
-  // 対戦の記録。行動1つにつき1件。
+  // 対戦の記録。行動1つにつき1件と、ターン終了時に起きたことを影響を受けたプレイヤーごとに1件。
   repeated BattleTurn turns = 7;
 }
 
@@ -101,7 +101,7 @@ message ReportResultRequest {
 message BattleTurn {
   // ターンの番号(1〜)。
   int32 turn_number = 1;
-  // 行動したプレイヤーの player_id。
+  // 行動したプレイヤー(ターン終了時の件は、影響を受けたプレイヤー)の player_id。
   string player_id = 2;
   // 行動の内容(JSON のオブジェクト)。APIサーバーは中身を解釈せずにそのまま保存する。
   string action_data_json = 3;
