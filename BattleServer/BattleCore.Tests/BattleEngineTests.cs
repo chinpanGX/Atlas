@@ -20,8 +20,8 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, atk: 60, speed: 100) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 100, def: 30, speed: 10) });
             var state = new BattleState(p1, p2);
-            // crit roll(p1) -> 5(no crit), random factor(p1) -> 1.0, crit roll(p2)/random(p2)なし(defenderが瀕死しない限り反撃自体は別行動として処理される)
-            var random = new FixedRandomSource(ints: new[] { 5, 100, 5 }, doubles: new[] { 1.0, 1.0 });
+            // 1体ごとに命中、急所、ダメージの順に引く。
+            var random = new FixedRandomSource(ints: new[] { 5, 100, 100, 5, 100, 100 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), PlayerAction.UseMove(0), typeChart, random);
@@ -39,7 +39,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, speed: 100, accuracy: 50) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 100, speed: 10) });
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 51 }, doubles: new double[0]);
+            var random = new FixedRandomSource(ints: new[] { 51 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), null, typeChart, random);
@@ -56,7 +56,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, atk: 999, speed: 100) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 5, def: 1, speed: 10), MakeMon(hp: 100, speed: 10) });
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 5, 100 }, doubles: new[] { 1.0 });
+            var random = new FixedRandomSource(ints: new[] { 5, 100, 100 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), PlayerAction.UseMove(0), typeChart, random);
@@ -74,7 +74,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, atk: 999, speed: 100) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 5, def: 1, speed: 10) });
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 5, 100 }, doubles: new[] { 1.0 });
+            var random = new FixedRandomSource(ints: new[] { 5, 100, 100 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), PlayerAction.UseMove(0), typeChart, random);
@@ -93,7 +93,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, speed: 100) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 5), MakeMon(hp: 100) }) { RequiresForcedSwitch = true };
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 5, 100 }, doubles: new[] { 1.0 });
+            var random = new FixedRandomSource(ints: new[] { 5, 100, 100 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), PlayerAction.UseMove(0), typeChart, random);
@@ -109,7 +109,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, speed: 100) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 5), MakeMon(hp: 100) }) { RequiresForcedSwitch = true };
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 5, 100 }, doubles: new[] { 1.0 });
+            var random = new FixedRandomSource(ints: new[] { 5, 100, 100 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), PlayerAction.SwitchTo(1), typeChart, random);
@@ -132,7 +132,7 @@ namespace Atlas.BattleCore.Tests
             });
             var p2 = new BattleSide(new[] { MakeMon(hp: 100, speed: 10) });
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 100, 5 }, doubles: new[] { 1.0 });
+            var random = new FixedRandomSource(ints: new[] { 100 });
             var typeChart = new StaticTypeChart();
 
             var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), null, typeChart, random);
@@ -149,7 +149,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, speed: 100, maxPp: 3) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 100, speed: 10) });
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 5, 100 }, doubles: new[] { 1.0 });
+            var random = new FixedRandomSource(ints: new[] { 5, 100, 100 });
             var typeChart = new StaticTypeChart();
 
             BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), null, typeChart, random);
@@ -163,7 +163,7 @@ namespace Atlas.BattleCore.Tests
             var p1 = new BattleSide(new[] { MakeMon(hp: 100, speed: 100, accuracy: 50, maxPp: 3) });
             var p2 = new BattleSide(new[] { MakeMon(hp: 100, speed: 10) });
             var state = new BattleState(p1, p2);
-            var random = new FixedRandomSource(ints: new[] { 51 }, doubles: new double[0]);
+            var random = new FixedRandomSource(ints: new[] { 51 });
             var typeChart = new StaticTypeChart();
 
             BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), null, typeChart, random);
@@ -201,9 +201,9 @@ namespace Atlas.BattleCore.Tests
 
         private static TurnResult Process(
             BattleState state, PlayerAction? player1Action, PlayerAction? player2Action, ITypeChart? typeChart = null, int hitRoll = 100) =>
-            // 乱数は命中、急所の順に引く。2回目以降の行動は急所なし・必中扱いになる値を続ける。
+            // 乱数は命中、急所、ダメージの順に引く。2回目以降の行動は急所なし・必中扱いになる値を続ける。
             BattleEngine.ProcessTurn(state, player1Action, player2Action, typeChart ?? new StaticTypeChart(),
-                new FixedRandomSource(ints: new[] { hitRoll, 5 }, doubles: new[] { 1.0 }));
+                new FixedRandomSource(ints: new[] { hitRoll, 100, 100 }));
 
         private static BattleState MakeState(PachimonState p1, params PachimonState[] p2) =>
             new(new BattleSide(new[] { p1 }), new BattleSide(p2));
@@ -258,6 +258,21 @@ namespace Atlas.BattleCore.Tests
             CollectionAssert.AreEqual(
                 new BattleEvent[] { new MoveUsedEvent(BattleSideId.Player1, 0), new NoEffectEvent(BattleSideId.Player2, 0) }, events);
             Assert.AreEqual(100, state.Player2.Active.CurrentHp);
+        }
+
+        [Test]
+        public void ProcessTurn_ImmuneTarget_DrawsOnlyHitRoll()
+        {
+            var state = MakeState(MakeMon(hp: 100), MakeMon(hp: 100));
+            var typeChart = new StaticTypeChart().With(ElementType.Normal, ElementType.Normal, EffectivenessResult.Immune);
+            var random = new FixedRandomSource(ints: new[] { 100 });
+
+            var result = BattleEngine.ProcessTurn(state, PlayerAction.UseMove(0), null, typeChart, random);
+
+            CollectionAssert.AreEqual(
+                new BattleEvent[] { new MoveUsedEvent(BattleSideId.Player1, 0), new NoEffectEvent(BattleSideId.Player2, 0) },
+                result.Actions[0].Events);
+            CollectionAssert.AreEqual(new[] { (1, 100) }, random.Calls);
         }
 
         [Test]

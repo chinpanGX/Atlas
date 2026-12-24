@@ -5,7 +5,7 @@ namespace Atlas.BattleCore
     // 行動順決定Section・命中判定Section。
     public static class TurnResolver
     {
-        // 交代は必ず技より先。技同士は実効speedが高い方が先、同値ならランダム。
+        // 交代は必ず技より先。技同士は優先度が高い方、次に実効speedが高い方が先で、同値ならランダム。
         // 行動が無い側(null)は結果に含まれない。
         public static IReadOnlyList<(BattleSideId Side, PlayerAction Action)> DetermineOrder(
             BattleState state,
@@ -45,9 +45,13 @@ namespace Atlas.BattleCore
             }
             else
             {
+                int priorityA = state.GetSide(sideA).Active.Moves[actionA.MoveIndex].Priority;
+                int priorityB = state.GetSide(sideB).Active.Moves[actionB.MoveIndex].Priority;
                 int speedA = state.GetSide(sideA).Active.Stats.Speed;
                 int speedB = state.GetSide(sideB).Active.Stats.Speed;
-                aFirst = speedA == speedB ? random.NextInt(0, 1) == 0 : speedA > speedB;
+                aFirst = priorityA != priorityB ? priorityA > priorityB
+                    : speedA != speedB ? speedA > speedB
+                    : random.NextInt(0, 1) == 0;
             }
 
             return aFirst

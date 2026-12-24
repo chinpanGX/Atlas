@@ -7,26 +7,20 @@ namespace Atlas.BattleCore.Tests
     internal sealed class FixedRandomSource : IRandomSource
     {
         private readonly Queue<int> ints;
-        private readonly Queue<double> doubles;
         private int lastInt;
-        private double lastDouble;
 
-        public FixedRandomSource(IEnumerable<int>? ints = null, IEnumerable<double>? doubles = null)
+        public FixedRandomSource(IEnumerable<int>? ints = null)
         {
             this.ints = new Queue<int>(ints ?? new int[0]);
-            this.doubles = new Queue<double>(doubles ?? new double[0]);
         }
+
+        public List<(int Min, int Max)> Calls { get; } = new();
 
         public int NextInt(int minInclusive, int maxInclusive)
         {
+            Calls.Add((minInclusive, maxInclusive));
             lastInt = ints.Count > 0 ? ints.Dequeue() : lastInt;
             return lastInt;
-        }
-
-        public double NextDouble(double minInclusive, double maxInclusive)
-        {
-            lastDouble = doubles.Count > 0 ? doubles.Dequeue() : lastDouble;
-            return lastDouble;
         }
     }
 }

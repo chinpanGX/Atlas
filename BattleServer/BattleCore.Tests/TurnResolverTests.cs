@@ -42,6 +42,33 @@ namespace Atlas.BattleCore.Tests
             Assert.AreEqual(BattleSideId.Player1, order[1].Side);
         }
 
+        private static PachimonState MakePriorityPachimon(int speed, int priority) =>
+            new(MakeStats(speed), new[] { new MoveData(ElementType.Normal, MoveCategory.Physical, 40, 100, 15) { Priority = priority } });
+
+        [Test]
+        public void DetermineOrder_HigherPriorityMove_GoesFirstEvenWhenSlower()
+        {
+            var state = new BattleState(
+                new BattleSide(new[] { MakePriorityPachimon(speed: 10, priority: 1) }),
+                new BattleSide(new[] { MakePriorityPachimon(speed: 999, priority: 0) }));
+
+            var order = TurnResolver.DetermineOrder(state, PlayerAction.UseMove(0), PlayerAction.UseMove(0), new FixedRandomSource());
+
+            Assert.AreEqual(BattleSideId.Player1, order[0].Side);
+        }
+
+        [Test]
+        public void DetermineOrder_SwitchBeforeHigherPriorityMove()
+        {
+            var state = new BattleState(
+                new BattleSide(new[] { MakePriorityPachimon(speed: 999, priority: 1) }),
+                new BattleSide(new[] { MakePachimon(10) }));
+
+            var order = TurnResolver.DetermineOrder(state, PlayerAction.UseMove(0), PlayerAction.SwitchTo(0), new FixedRandomSource());
+
+            Assert.AreEqual(BattleSideId.Player2, order[0].Side);
+        }
+
         [Test]
         public void DetermineOrder_SpeedTie_UsesRandomSource()
         {

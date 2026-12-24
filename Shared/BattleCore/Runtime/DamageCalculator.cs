@@ -1,16 +1,14 @@
 using System;
+using System.Linq;
 
 namespace Atlas.BattleCore
 {
     // ダメージ計算Section(攻撃力決定/防御力決定/ダメージ算出)。
     public static class DamageCalculator
     {
-        // 急所発生率: 1/16固定(ランク変動要素は無い)。
-        private const int CriticalDenominator = 16;
-        private const double CriticalMultiplier = 1.5;
-        private const double StabMultiplier = 1.5;
-        private const double RandomMin = 0.85;
-        private const double RandomMax = 1.00;
+        private const int GuaranteedCriticalStage = 3;
+        private const int RandomMinPercent = 85;
+        private const int RandomMaxPercent = 100;
 
         public static DamageResult Calculate(
             ParticipantStats attacker,
@@ -19,15 +17,16 @@ namespace Atlas.BattleCore
             ITypeChart typeChart,
             IRandomSource random)
         {
-            bool critical = random.NextInt(1, CriticalDenominator) == 1;
             double rawTypeMultiplier = ResolveRawTypeMultiplier(move.MoveType, defender, typeChart);
             var effectiveness = BucketEffectiveness(rawTypeMultiplier);
 
             if (rawTypeMultiplier == 0d)
             {
-                // 無効: 命中判定を通っていても必ずダメージ0(タイプ相性は乱数・STAB・急所より優先)
-                return new DamageResult(0, critical, effectiveness);
+                // 急所と乱数より先に終える。効果が無い技で乱数列を進めないため。
+                return new DamageResult(0, false, effectiveness);
             }
+
+            bool critical = RollCritical(move, random);
 
             int a = move.Category == MoveCategory.Physical ? attacker.Atk : attacker.SpAtk;
             int d = move.Category == MoveCategory.Physical ? defender.Def : defender.SpDef;
@@ -39,18 +38,45 @@ namespace Atlas.BattleCore
             long step3 = step2 / d;
             long baseDamage = step3 / 50 + 2;
 
-            bool isStab = move.MoveType == attacker.PrimaryType || move.MoveType == attacker.SecondaryType;
-            double stab = isStab ? StabMultiplier : 1.0;
-            double criticalMultiplier = critical ? CriticalMultiplier : 1.0;
-            double randomFactor = random.NextDouble(RandomMin, RandomMax);
+            // 本家と同じく、掛けるたびに端数を切り捨てる。順番を変えると結果が変わる。
+            long value = baseDamage;
+            if (critical)
+            {
+                value = value * 3 / 2;
+            }
 
-            double multiplier = stab * rawTypeMultiplier * criticalMultiplier * randomFactor;
-            int damage = (int)Math.Floor(baseDamage * multiplier);
+            value = value * random.NextInt(RandomMinPercent, RandomMaxPercent) / 100;
+
+            if (move.MoveType == attacker.PrimaryType || move.MoveType == attacker.SecondaryType)
+            {
+                value = value * 3 / 2;
+            }
+
+            int damage = (int)Math.Floor(value * rawTypeMultiplier);
 
             // 本家同様、無効でない限り最低保証ダメージ1。
             damage = Math.Max(1, damage);
 
             return new DamageResult(damage, critical, effectiveness);
+        }
+
+        private static bool RollCritical(MoveData move, IRandomSource random)
+        {
+            int stage = move.Effects.OfType<ICriticalStageModifier>()
+                .Aggregate(0, (current, effect) => effect.ModifyCriticalStage(current));
+
+            if (stage >= GuaranteedCriticalStage)
+            {
+                return true;
+            }
+
+            int denominator = stage switch
+            {
+                2 => 2,
+                1 => 8,
+                _ => 24,
+            };
+            return random.NextInt(1, denominator) == 1;
         }
 
         // 単体タイプごとの倍率(0/0.5/1/2)を2回掛け合わせる。取り得る値は0/0.25/0.5/1/2/4。
