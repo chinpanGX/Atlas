@@ -1,0 +1,2 @@
+# CRLFだと、bashがスクリプトを実行できないため
+*.sh text eol=lf

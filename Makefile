@@ -1,4 +1,4 @@
-.PHONY: dev db server battle images seed stop proto-gen errors-gen
+.PHONY: dev db server battle images seed stop proto-gen errors-gen check check-proto check-battle check-server
 
 # BattleServerはnet10.0。Git BashのPATHではUnity付属の.NET 8 SDKが先に見つかるため、.NET 10 SDKを明示する
 # (別の場所にある場合は `make dev DOTNET=<dotnetのパス>` で上書き)
@@ -61,6 +61,26 @@ battle:
 images:
 	docker build -f Server/Dockerfile -t atlas-api .
 	docker build -f BattleServer/Dockerfile -t atlas-battle .
+
+# 変更した場所に関係する確認(テスト・Lint)だけを実行する。比べる元は `make check CHECK_BASE=<ブランチ>` で変えられる
+CHECK_BASE ?= origin/develop
+check:
+	@MAKE="$(MAKE)" bash scripts/check.sh "$(CHECK_BASE)"
+
+# check-* のコマンドは .github/workflows/ と同じにする
+check-proto:
+	buf lint
+
+check-battle:
+	cd BattleServer && "$(DOTNET)" test BattleServer.slnx
+
+# テストはDBをテストごとに作るため、MySQLの起動だけを待つ(マイグレーションは要らない)
+check-server:
+	@test -f Server/.env || { echo "Server/.env が無い。Server/.env.example をコピーし、シークレットを入れる" >&2; exit 1; }
+	$(MAKE) --no-print-directory -C Server up wait-db
+	$(MAKE) --no-print-directory -C Server fmt-check
+	cd Server && cargo clippy --all-targets
+	cd Server && cargo test
 
 # マスタデータをDBへ投入(投入後はServerを再起動する)
 seed:
