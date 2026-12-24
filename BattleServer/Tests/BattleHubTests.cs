@@ -665,8 +665,9 @@ namespace Atlas.BattleServer.Tests
             while (ra.Ends.Count == 0)
             {
                 Assert.True(ra.Turns.Count < 200, "battle did not finish");
-                await a.ReadyForTurnAsync();
+                // ボットだけが交代するターンは、準備を送った直後に終わることがあるため、先に数えておく
                 int before = ra.Turns.Count;
+                await a.ReadyForTurnAsync();
                 var last = before > 0 ? ra.Turns[^1] : null;
                 if (last is not null && last.Actions.Any(x => x.PlayerId == "pBot" && x.Type == ActionType.Move && x.TargetFainted))
                 {
