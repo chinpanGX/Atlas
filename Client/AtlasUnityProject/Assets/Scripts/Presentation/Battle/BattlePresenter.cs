@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Atlas.Application;
 using Atlas.Application.Address;
@@ -48,6 +49,9 @@ namespace Atlas.Presentation.Battle
         private bool awaitingTurnResult;
         // 瀕死による強制交代が必要な状態。技は送れず(送ってもサーバー側でスキップ扱い)、交代先の選択待ちになる。
         private bool forcedSwitchRequired;
+        // しめつけ等で、交代を選べない。
+        private bool switchBlocked;
+        private BattleConditions conditions;
         // 表示中のSelectionModal。対戦の開始・決着(選出の時間切れ等)で閉じるために持つ。
         private SelectionPresenter openSelection;
         private bool selectionSubmitted;
@@ -100,7 +104,8 @@ namespace Atlas.Presentation.Battle
 
         private TypeMatchupTable typeMatchupTable;
         // 技の演出は当たり外れが分かるイベントで流すため、技名を出した技を覚えておく。
-        private MovesData usedMove;
+        private MoveCategory usedMoveCategory;
+        private PachimonType usedMoveType;
 
         public BattlePresenter(
             BattlePage view, IBattleConnection connection, MemoryDatabase database,
@@ -358,17 +363,23 @@ namespace Atlas.Presentation.Battle
 
         private void RefreshCommandsInteractable()
         {
-            view.SetCommandsInteractable(CanAct);
+            view.SetCommandsInteractable(CanAct, !switchBlocked);
         }
 
         private void SubmitMove(int index)
         {
-            if (!CanAct || index >= selfMoves.Length || selfCurrentPp[selfActiveIndex][index] <= 0)
+            if (!CanAct)
             {
                 return;
             }
 
-            var moveId = selfMoves[index].MoveId.ToString();
+            var struggle = IsOutOfPp();
+            if (struggle ? index != 0 : index >= selfMoves.Length || selfCurrentPp[selfActiveIndex][index] <= 0)
+            {
+                return;
+            }
+
+            var moveId = struggle ? BattleMoveIds.Struggle : selfMoves[index].MoveId.ToString();
             SendActionAsync(() => connection.SubmitMoveAsync(new MoveRequest(moveId))).Forget();
         }
 
@@ -444,6 +455,12 @@ namespace Atlas.Presentation.Battle
             }
 
             var sent = await SendActionAsync(() => connection.SwitchAsync(result.PartySlot));
+            // 両方が倒れたときは、自分が送った後も相手が選んでいれば、ここで待ちの画面を出す。
+            if (sent && isForced)
+            {
+                SyncOpponentSwitchingModalAsync().Forget();
+            }
+
             // 強制交代は交代しないと進まないため、送れなかったら選び直させる。
             if (!sent && isForced && !reconnecting && !battleEnded)
             {
@@ -553,10 +570,15 @@ namespace Atlas.Presentation.Battle
             opponentHpPercentBySlot = payload.Opponent.SelectedPachimon.Select(s => s.State?.HpPercent ?? 100).ToArray();
             typeMatchupTable ??= new TypeMatchupTable(database);
 
+            conditions = new BattleConditions(payload);
+
             opponentDisconnected = payload.OpponentDisconnected;
-            awaitingTurnResult = payload.ActionSubmitted;
             forcedSwitchRequired = payload.PlayersRequiringForcedSwitch.Contains(selfPlayerId) && !payload.ActionSubmitted;
             opponentSwitching = payload.PlayersRequiringForcedSwitch.Contains(opponentPlayerId);
+            // 動けないターンは何も送れないため、送信済みと同じに扱う。
+            awaitingTurnResult = payload.ActionSubmitted
+                                 || (!forcedSwitchRequired && payload.PlayersUnableToAct.Contains(selfPlayerId));
+            switchBlocked = payload.PlayersUnableToSwitch.Contains(selfPlayerId);
             matchStarted = true;
             resyncPending = false;
 
@@ -569,6 +591,9 @@ namespace Atlas.Presentation.Battle
         // ターンの入力を始める。送信済みなら結果を待つ文を出し、強制交代なら交代先を選ばせる。
         private void BeginTurnInput(CancellationToken cancellation)
         {
+            // HPが動かない技だけのターンでも、減ったPPを技の欄に反映する。
+            view.RefreshCommands(BuildCommands());
+
             if (awaitingTurnResult)
             {
                 view.ShowMessage(BattleMessageBuilder.WaitingForOpponent);
@@ -797,14 +822,17 @@ namespace Atlas.Presentation.Battle
             opponentSwitching = false;
             await CloseOpponentSwitchingModalAsync();
 
-            foreach (var battleEvent in payload.Events)
+            for (var i = 0; i < payload.Events.Length; i++)
             {
-                await PlayEventAsync(battleEvent, cancellation);
+                // 連続技の相性の文は、最後の1回だけ出す。
+                var moreHits = i + 1 < payload.Events.Length && payload.Events[i + 1] is MoveDamagedEvent;
+                await PlayEventAsync(payload.Events[i], moreHits, cancellation);
             }
 
-            awaitingTurnResult = false;
             forcedSwitchRequired = payload.PlayersRequiringForcedSwitch.Contains(selfPlayerId);
             opponentSwitching = payload.PlayersRequiringForcedSwitch.Contains(opponentPlayerId);
+            awaitingTurnResult = !forcedSwitchRequired && payload.PlayersUnableToAct.Contains(selfPlayerId);
+            switchBlocked = payload.PlayersUnableToSwitch.Contains(selfPlayerId);
 
             // 決着したターンは最後の文を出したまま結果Modalへ進む。
             if (battleEnded)
@@ -816,19 +844,35 @@ namespace Atlas.Presentation.Battle
         }
 
         // 技は、技名 → 技の演出(HPゲージが減り終わるまで待つ) → 外れ/急所/効果 → 倒れる演出 → 倒れた、の順に流れる。
-        private async UniTask PlayEventAsync(BattleEvent battleEvent, CancellationToken cancellation)
+        private async UniTask PlayEventAsync(BattleEvent battleEvent, bool moreHits, CancellationToken cancellation)
         {
+            conditions.Apply(battleEvent);
+
             // イベントごとに、PlayerIdが行動した側か技を受けた側かが違う。
             var isSelf = battleEvent.PlayerId == selfPlayerId;
             switch (battleEvent)
             {
                 case MoveUsedEvent used:
-                    usedMove = database.MovesDataTable.FindByMoveId(int.Parse(used.MoveId));
+                    string moveName;
+                    if (used.MoveId == BattleMoveIds.Struggle)
+                    {
+                        moveName = BattleMessageBuilder.StruggleName;
+                        usedMoveCategory = MoveCategory.Physical;
+                        usedMoveType = PachimonType.Normal;
+                    }
+                    else
+                    {
+                        var move = database.MovesDataTable.FindByMoveId(int.Parse(used.MoveId));
+                        moveName = move.Name;
+                        usedMoveCategory = move.Category;
+                        usedMoveType = move.MoveType;
+                    }
+
                     await view.PlayMessageAsync(
-                        BattleMessageBuilder.MoveUsed(isSelf, ActivePachimonName(isSelf), usedMove.Name), cancellation);
+                        BattleMessageBuilder.MoveUsed(isSelf, ActivePachimonName(isSelf), moveName), cancellation);
                     if (isSelf)
                     {
-                        ConsumeSelfPp(used.MoveId);
+                        ConsumeSelfPp(used.MoveId, used.PpCost);
                     }
 
                     break;
@@ -849,7 +893,11 @@ namespace Atlas.Presentation.Battle
                         await view.PlayMessageAsync(BattleMessageBuilder.Critical, cancellation);
                     }
 
-                    await PlayEffectivenessMessageAsync(damaged.Effectiveness, isSelf, cancellation);
+                    if (!moreHits)
+                    {
+                        await PlayEffectivenessMessageAsync(damaged.Effectiveness, isSelf, cancellation);
+                    }
+
                     break;
                 case FaintedEvent fainted:
                     ApplyHp(isSelf, fainted.PartyIndex, 0);
@@ -867,6 +915,46 @@ namespace Atlas.Presentation.Battle
                     await view.PlayMessageAsync(
                         BattleMessageBuilder.CouldNotAct(isSelf, ActivePachimonName(isSelf)), cancellation);
                     break;
+                case StatChangedEvent changed:
+                    await PlayOptionalMessageAsync(BattleMessageBuilder.StatChanged(isSelf, ActivePachimonName(isSelf),
+                        changed.Stat, changed.Requested, changed.Applied), cancellation);
+                    break;
+                case StatsResetEvent:
+                    await PlayOptionalMessageAsync(
+                        BattleMessageBuilder.StatsReset(isSelf, ActivePachimonName(isSelf)), cancellation);
+                    break;
+                case StatusInflictedEvent inflicted:
+                    await PlayOptionalMessageAsync(BattleMessageBuilder.StatusInflicted(
+                        isSelf, ActivePachimonName(isSelf), inflicted.Status), cancellation);
+                    break;
+                case StatusCuredEvent cured:
+                    await PlayOptionalMessageAsync(BattleMessageBuilder.StatusCured(
+                        isSelf, ActivePachimonName(isSelf), cured.Status), cancellation);
+                    break;
+                case VolatileChangedEvent changed:
+                    await PlayOptionalMessageAsync(BattleMessageBuilder.VolatileChanged(
+                        isSelf, ActivePachimonName(isSelf), changed.Condition, changed.Phase), cancellation);
+                    break;
+                case ActionPreventedEvent prevented:
+                    await PlayOptionalMessageAsync(BattleMessageBuilder.ActionPrevented(
+                        isSelf, ActivePachimonName(isSelf), prevented.Reason), cancellation);
+                    break;
+                case HpChangedEvent hpChanged:
+                    ApplyHp(isSelf, hpChanged.PartyIndex, hpChanged.HpPercent);
+                    await view.AnimateHpAsync(BuildUiState(), cancellation);
+                    await PlayOptionalMessageAsync(BattleMessageBuilder.HpChanged(
+                        isSelf, ActivePachimonName(isSelf), hpChanged.Cause), cancellation);
+                    break;
+                case MoveFailedEvent:
+                    await view.PlayMessageAsync(BattleMessageBuilder.MoveFailed, cancellation);
+                    break;
+                case ProtectionEvent protection:
+                    await view.PlayMessageAsync(BattleMessageBuilder.Protection(
+                        isSelf, ActivePachimonName(isSelf), protection.Blocked), cancellation);
+                    break;
+                case MultiHitEvent multiHit:
+                    await view.PlayMessageAsync(BattleMessageBuilder.MultiHit(multiHit.Count), cancellation);
+                    break;
             }
         }
 
@@ -876,8 +964,8 @@ namespace Atlas.Presentation.Battle
             var effect = new MoveEffectDto
             {
                 AttackerIsSelf = attackerIsSelf,
-                Category = usedMove.Category,
-                MoveType = usedMove.MoveType,
+                Category = usedMoveCategory,
+                MoveType = usedMoveType,
                 Hit = hit,
                 Critical = critical,
                 Effectiveness = effectiveness,
@@ -889,8 +977,14 @@ namespace Atlas.Presentation.Battle
         private async UniTask PlayEffectivenessMessageAsync(
             EffectivenessResult effectiveness, bool targetIsSelf, CancellationToken cancellation)
         {
-            if (BattleMessageBuilder.Effectiveness(effectiveness, targetIsSelf,
-                    ActivePachimonName(targetIsSelf)) is { } message)
+            await PlayOptionalMessageAsync(BattleMessageBuilder.Effectiveness(effectiveness, targetIsSelf,
+                ActivePachimonName(targetIsSelf)), cancellation);
+        }
+
+        // nullは、出す文が無い。
+        private async UniTask PlayOptionalMessageAsync(string message, CancellationToken cancellation)
+        {
+            if (message is not null)
             {
                 await view.PlayMessageAsync(message, cancellation);
             }
@@ -931,7 +1025,9 @@ namespace Atlas.Presentation.Battle
         // Pushの途中で相手の交代が済むことがある。その場合はPushが終わってから閉じる。
         private async UniTaskVoid SyncOpponentSwitchingModalAsync()
         {
-            if (opponentSwitching && openOpponentSwitching is null && !pushingOpponentSwitchingModal)
+            // 自分も交代先を選ぶ間は開かない。
+            if (opponentSwitching && !forcedSwitchRequired && openOpponentSwitching is null
+                && !pushingOpponentSwitchingModal)
             {
                 pushingOpponentSwitchingModal = true;
                 var pushed = new UniTaskCompletionSource();
@@ -1007,15 +1103,18 @@ namespace Atlas.Presentation.Battle
             }
         }
 
-        // 技を選んだ時点で命中/外れに関わらずPPを1消費する(Atlas.BattleCoreと同じ規則)。
-        private void ConsumeSelfPp(string moveId)
+        // 減る数はサーバーが決める。わるあがきは技の欄に無いため、何も減らない。
+        private void ConsumeSelfPp(string moveId, int ppCost)
         {
             var moveIndex = Array.FindIndex(selfMoveSets[selfActiveIndex].Moves, m => m.MoveId == moveId);
-            if (moveIndex >= 0 && selfCurrentPp[selfActiveIndex][moveIndex] > 0)
+            if (moveIndex >= 0)
             {
-                selfCurrentPp[selfActiveIndex][moveIndex]--;
+                selfCurrentPp[selfActiveIndex][moveIndex] =
+                    Math.Max(0, selfCurrentPp[selfActiveIndex][moveIndex] - ppCost);
             }
         }
+
+        private bool IsOutOfPp() => Array.TrueForAll(selfCurrentPp[selfActiveIndex], pp => pp <= 0);
 
         private void RefreshSelfMoves()
         {
@@ -1071,18 +1170,38 @@ namespace Atlas.Presentation.Battle
                 },
                 SelfFigure = BuildFigure(isSelf: true),
                 OpponentFigure = BuildFigure(isSelf: false),
-                Commands = selfMoves
-                    .Select((m, i) => new CommandDto
-                    {
-                        SlotNo = i,
-                        Name = m.Name,
-                        TypeName = PachimonTypeNames.ToDisplayName(m.MoveType),
-                        CurrentPp = selfCurrentPp[selfActiveIndex][i],
-                        MaxPp = selfMoveSets[selfActiveIndex].Moves[i].MaxPp,
-                        MatchupText = BuildMatchupText(m),
-                    })
-                    .ToList(),
+                Commands = BuildCommands(),
             };
+        }
+
+        private List<CommandDto> BuildCommands()
+        {
+            if (IsOutOfPp())
+            {
+                return new List<CommandDto>
+                {
+                    new()
+                    {
+                        SlotNo = 0,
+                        Name = BattleMessageBuilder.StruggleName,
+                        TypeName = PachimonTypeNames.ToDisplayName(PachimonType.Normal),
+                        MatchupText = string.Empty,
+                        IsStruggle = true,
+                    },
+                };
+            }
+
+            return selfMoves
+                .Select((m, i) => new CommandDto
+                {
+                    SlotNo = i,
+                    Name = m.Name,
+                    TypeName = PachimonTypeNames.ToDisplayName(m.MoveType),
+                    CurrentPp = selfCurrentPp[selfActiveIndex][i],
+                    MaxPp = selfMoveSets[selfActiveIndex].Moves[i].MaxPp,
+                    MatchupText = BuildMatchupText(m),
+                })
+                .ToList();
         }
     }
 }

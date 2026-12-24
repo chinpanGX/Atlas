@@ -286,29 +286,36 @@ namespace Atlas.Infrastructure.Realtime
                     .ToArray(),
                 payload.PlayersRequiringForcedSwitch ?? Array.Empty<string>(),
                 payload.ActionSubmitted,
-                payload.OpponentDisconnected);
+                payload.OpponentDisconnected,
+                payload.PlayersUnableToAct ?? Array.Empty<string>(),
+                payload.PlayersUnableToSwitch ?? Array.Empty<string>());
 
         private static ParticipantSnapshot ToDomain(Contracts.ParticipantSnapshot snapshot) =>
             new(
                 snapshot.PlayerId,
                 snapshot.SelectedPachimon.Select(s => new PachimonSlot(s.IsRevealed, ToDomain(s.State))).ToArray(),
-                snapshot.ActivePachimonIndex);
+                snapshot.ActivePachimonIndex,
+                snapshot.StatStages,
+                snapshot.Volatiles.Select(v => Convert<VolatileCondition>(v)).ToArray());
 
         // 未公開の枠(相手側)はnull。
         private static PachimonBattleState ToDomain(Contracts.PachimonBattleState state) =>
             state is null
                 ? null
-                : new PachimonBattleState(state.PlayerPachimonId, state.PachimonId, state.HpPercent, state.IsFainted);
+                : new PachimonBattleState(state.PlayerPachimonId, state.PachimonId, state.HpPercent, state.IsFainted,
+                    Convert<StatusCondition>(state.Status));
 
         private static TurnResultPayload ToDomain(Contracts.TurnResultPayload payload) =>
             new(
                 payload.TurnNumber,
                 payload.PlayersRequiringForcedSwitch,
-                payload.Events.Select(e => ToDomain(e)).ToArray());
+                payload.Events.Select(e => ToDomain(e)).ToArray(),
+                payload.PlayersUnableToAct ?? Array.Empty<string>(),
+                payload.PlayersUnableToSwitch ?? Array.Empty<string>());
 
         private static BattleEvent ToDomain(Contracts.IBattleEventPayload payload) => payload switch
         {
-            Contracts.MoveUsedPayload e => new MoveUsedEvent(e.PlayerId, e.MoveId),
+            Contracts.MoveUsedPayload e => new MoveUsedEvent(e.PlayerId, e.MoveId, e.PpCost),
             Contracts.MoveMissedPayload e => new MoveMissedEvent(e.PlayerId),
             Contracts.NoEffectPayload e => new NoEffectEvent(e.PlayerId, e.PartyIndex),
             Contracts.MoveDamagedPayload e => new MoveDamagedEvent(
@@ -317,8 +324,27 @@ namespace Atlas.Infrastructure.Realtime
             Contracts.SwitchedInPayload e => new SwitchedInEvent(
                 e.PlayerId, e.PartyIndex, e.HpPercent, e.RevealedPachimonId),
             Contracts.CouldNotActPayload e => new CouldNotActEvent(e.PlayerId),
+            Contracts.StatChangedPayload e => new StatChangedEvent(
+                e.PlayerId, e.PartyIndex, Convert<BattleStat>(e.Stat), e.Requested, e.Applied, e.Stage),
+            Contracts.StatsResetPayload e => new StatsResetEvent(e.PlayerId),
+            Contracts.StatusInflictedPayload e => new StatusInflictedEvent(
+                e.PlayerId, e.PartyIndex, Convert<StatusCondition>(e.Status)),
+            Contracts.StatusCuredPayload e => new StatusCuredEvent(
+                e.PlayerId, e.PartyIndex, Convert<StatusCondition>(e.Status)),
+            Contracts.VolatileChangedPayload e => new VolatileChangedEvent(
+                e.PlayerId, Convert<VolatileCondition>(e.Condition), Convert<VolatilePhase>(e.Phase)),
+            Contracts.ActionPreventedPayload e => new ActionPreventedEvent(
+                e.PlayerId, Convert<ActionPreventionReason>(e.Reason)),
+            Contracts.HpChangedPayload e => new HpChangedEvent(
+                e.PlayerId, e.PartyIndex, e.HpPercent, Convert<HpChangeCause>(e.Cause)),
+            Contracts.MoveFailedPayload e => new MoveFailedEvent(e.PlayerId),
+            Contracts.ProtectionPayload e => new ProtectionEvent(e.PlayerId, e.Blocked),
+            Contracts.MultiHitPayload e => new MultiHitEvent(e.PlayerId, e.Count),
             _ => throw new ArgumentOutOfRangeException(nameof(payload), payload, null),
         };
+
+        // BattleCoreの列挙型を、同じ名前を持つDomainの型に変える。
+        private static T Convert<T>(Enum value) where T : struct, Enum => Enum.Parse<T>(value.ToString());
 
         private static JoinResultStatus ToDomain(Contracts.JoinResultStatus status) => status switch
         {

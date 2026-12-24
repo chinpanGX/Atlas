@@ -72,10 +72,10 @@ namespace Atlas.Presentation.Battle
         }
 
         // 行動(技・交代)を受け付けるかどうか。「もどる」はパネルを戻すだけなので常に押せる。
-        public void SetInteractable(bool interactable)
+        public void SetInteractable(bool interactable, bool canSwitch)
         {
             fightButton.interactable = interactable;
-            switchButton.interactable = interactable;
+            switchButton.interactable = interactable && canSwitch;
             foreach (var move in moveCommands)
             {
                 move.SetInteractable(interactable);

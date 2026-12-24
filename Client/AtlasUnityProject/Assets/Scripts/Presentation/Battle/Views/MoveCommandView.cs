@@ -22,9 +22,9 @@ namespace Atlas.Presentation.Battle
         {
             nameText.text = command.Name;
             typeText.text = command.TypeName;
-            ppText.text = $"{command.CurrentPp}/{command.MaxPp}";
+            ppText.text = command.IsStruggle ? string.Empty : $"{command.CurrentPp}/{command.MaxPp}";
             matchupText.text = command.MatchupText;
-            hasPp = command.CurrentPp > 0;
+            hasPp = command.IsStruggle || command.CurrentPp > 0;
         }
 
         // PPが0の技は、入力を受け付ける状態でも押せないままにする(BattleServerはPP0の技を拒否する)。
