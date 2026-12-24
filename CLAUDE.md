@@ -62,7 +62,7 @@ APIサーバー・C#/MagicOnionのバトルサーバーで構成する。この�
 - C#は型・メソッド・プロパティが`PascalCase`。private フィールドは`camelCase`(アンダースコアを付けない)、
   private の`const`・`static readonly`は`PascalCase`。Client・BattleServer・`Shared/`で共通
 - C#の命名ルールはリポジトリ直下の`.editorconfig`に書いている(Supplementの`.editorconfig`と同じルール)。
-  Riderで警告になり、BattleServerは`Directory.Build.props`の`EnforceCodeStyleInBuild`で`dotnet build`でも警告(IDE1006)になる
+  Riderで警告になり、BattleServerは`Directory.Build.props`の`EnforceCodeStyleInBuild`で`dotnet build`がエラー(IDE1006)で失敗する
 
 ### データの表し方
 
@@ -77,6 +77,24 @@ APIサーバー・C#/MagicOnionのバトルサーバーで構成する。この�
   サインインの全件は`player_diff`と名前を分けて(`snapshot`)返し、クライアントは置き換える
 - 業務エラーは`Shared/errors.toml`(domain `atlas`)に書き、サーバーは`FAILED_PRECONDITION` + `ErrorInfo`で返す
 - ジェムのような数量は`players`の列にせず、`items`マスタと`player_items`で持つ
+
+## 計画とPRの進め方
+
+### 実装計画
+
+- `実装設計.md`に「作業」の表を置く。列は、作業・担当・確定事項・触るファイル・確かめるコマンドにする
+- 担当は「利用者」か「Claude」にする。**`Server/`の手書きのコードは「利用者」にする**。1つの作業に両方の担当が混ざるなら、作業を分ける
+- 担当が「利用者」の作業は、サブエージェントに渡さない。Claudeは変える場所と方針を説明して、書き終わるのを待つ
+- 利用者が書き終えたら、Claudeが`make check`を実行し、`.claude/review/code.md`の観点でレビューする
+- 確かめるコマンドは`make check`を基本にする。Unityは`make check`では確かめられないので、別に書く
+
+### PR
+
+- **`develop`に直接pushしない**。`develop`から`feature/<名前>`か`bugfix/<名前>`を切り、`develop`へのPRを作る
+- PRを作る前に`make check`を通す。「未確認: Unity」と出たら、確かめた方法か、未確認であることをPRに書く
+- pushとPRの作成は、そのつど利用者の承認をもらってから行う。マージは利用者が行う
+- PRを作ったら、`harness:ci-loop`スキルでCIの結果を見る。文書だけの変更では、CIは走らない
+- CIの失敗の原因が`Server/`の手書きのコードなら、Claudeは直さない。原因と直す場所を利用者に伝える
 
 ## 作業時の注意
 

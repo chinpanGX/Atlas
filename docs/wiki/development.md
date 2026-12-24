@@ -3,8 +3,8 @@ title: "開発環境ガイド"
 status: current
 area: root
 related: [overview, index]
-code: [Makefile, Server/Makefile, Server/docker-compose.yml, Server/Dockerfile, BattleServer/Dockerfile, deploy]
-updated: 2026-10-18
+code: [Makefile, scripts/check.sh, Server/Makefile, Server/docker-compose.yml, Server/Dockerfile, BattleServer/Dockerfile, deploy]
+updated: 2026-12-25
 ---
 
 # 開発環境ガイド
@@ -61,6 +61,7 @@ Client担当でも、実際のサーバーにつないで動かすならServer�
 
 Git Bashには`make`が含まれていないため、次のどれかで入れる。入れた後はGit Bashを開き直す。
 
+- winget: `winget install ezwinports.make`
 - Chocolatey(推奨、管理者権限のPowerShell): `choco install make`
 - Scoop: `scoop install make`
 - 手動: [ezwinports](https://sourceforge.net/projects/ezwinports/files/)の`make-4.x-without-guile-w32-bin.zip`を解凍し、
@@ -299,6 +300,20 @@ dotnet test BattleServer.slnx        # 自動テスト(サーバーをプロセ�
   焼き込むのは、JIS第1水準・ASCII・マスターデータCSV・`Assets`内のプレハブ/シーン/C#に出てくる文字。
   **新しい文字(第2水準漢字等)をUIやマスターデータに追加したら、`Tools > Bake Static Font`で焼き直す**(焼き直さないと□になる)
 
+### まとめて確かめる(`make check`)
+
+変更した場所に関係するテストとLintだけを、CIと同じコマンドで実行する。リポジトリ直下のGit Bashで実行する。
+
+```bash
+make check                       # origin/developから変えた場所に関係するものだけ(コミットしていない変更も含む)
+make check CHECK_BASE=<ブランチ>   # 比べる元を変える
+make check-battle                # 1つだけ実行する(check-proto・check-battle・check-server)
+```
+
+- `check-server`は、MySQLコンテナを起動してからテストする。`Server/.env`が要る
+- Unityは確かめない。Clientか`Shared/`のC#に変更があれば「未確認: Unity」と表示する
+- 並列にはしない。時間制限のある対戦のテストが、負荷で落ちるのを防ぐため
+
 ## 6. コード生成
 
 どちらも生成物は手で編集しない(再生成で上書きされる)。
@@ -334,7 +349,13 @@ make errors-gen   # errors.toml → Unity向けのC#のエラーコード(AtlasE
   別の場所なら`local.mk`(コミットしない)に`DOTNET := <パス>`を書く
 - gRPC基盤のタグを上げるときは、`Makefile`の`VOLTECH_TAG`・`Server/Cargo.toml`・Clientの`manifest.json`の3か所をそろえる
 
-## 7. CI(GitHub Actions)
+## 7. PRとCI(GitHub Actions)
+
+`develop`に入る前に失敗に気づけるよう、`develop`へは直接pushせず、PRを通す。
+
+1. `develop`から`feature/<名前>`(機能)か`bugfix/<名前>`(修正)を切る
+2. `make check`を通してからpushし、`develop`へのPRを作る
+3. CIが通ったら、マージコミットで取り込む
 
 `develop`へのpushとPRで、変更したパスに関係するものだけが走る。生成物を作ってコミットすることはしない
 (生成物は、それを使うコードと同じコミットに手元で入れる)。
@@ -363,6 +384,7 @@ make errors-gen   # errors.toml → Unity向けのC#のエラーコード(AtlasE
 | 症状 | 原因・対処 |
 |---|---|
 | `cargo run`/`cargo test`が失敗する(DB接続エラー) | MySQLコンテナが起動していない → `make up` |
+| Serverのビルドが`failed to find tool "clang"`で失敗する(ARM64のWindows) | 依存の`ring`のビルドに`clang`が要る → LLVMを入れ、`C:\Program Files\LLVM\bin`を`PATH`に足す |
 | `cargo test`等で`Server.exe`の削除が「アクセスが拒否されました」 | `cargo run`中のサーバーがファイルをロックしている → 停止するか`CARGO_TARGET_DIR`を変える |
 | BattleServerが`BATTLE_TOKEN_SECRET must be set` / `must be at least 32 bytes`で起動しない | user-secrets(または環境変数)が未設定・短すぎる → 「3. 共通の設定」 |
 | 対戦に入れない(`JoinAsync`が`InvalidToken`) | `BATTLE_TOKEN_SECRET`がServerとBattleServerで違う、またはトークン取得から30秒以上経っている |

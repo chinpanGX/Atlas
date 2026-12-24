@@ -19,9 +19,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- master-data-pipeline(csharp_converter)と同じバージョンに揃える -->
+    <!-- MasterMemoryはmaster-data-pipeline(csharp_converter)と、MessagePackはClientと同じバージョンに揃える -->
     <PackageReference Include="MasterMemory" Version="3.0.4" />
-    <PackageReference Include="MessagePack" Version="3.1.8" />
+    <PackageReference Include="MessagePack" Version="3.1.9" />
   </ItemGroup>
 
   <ItemGroup>
