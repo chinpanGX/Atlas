@@ -107,26 +107,24 @@ namespace Atlas.BattleServer.Battle
 
         private void HandleTurn(TurnResultPayload turn)
         {
-            foreach (var action in turn.Actions)
+            foreach (var battleEvent in turn.Events)
             {
-                if (action.PlayerId == selfId)
+                switch (battleEvent)
                 {
-                    if (action.Type == ActionType.Switch && action.NewActiveIndex is { } newIndex)
-                    {
-                        activeIndex = newIndex;
-                    }
-                    else if (action.Type == ActionType.Move)
-                    {
-                        int moveIndex = Array.IndexOf(moveIds[activeIndex], action.MoveId);
+                    case SwitchedInPayload switchedIn when switchedIn.PlayerId == selfId:
+                        activeIndex = switchedIn.PartyIndex;
+                        break;
+                    case MoveUsedPayload used when used.PlayerId == selfId:
+                        int moveIndex = Array.IndexOf(moveIds[activeIndex], used.MoveId);
                         if (moveIndex >= 0)
                         {
                             currentPp[activeIndex][moveIndex]--;
                         }
-                    }
-                }
-                else if (action.Type == ActionType.Move && action.TargetFainted)
-                {
-                    fainted[activeIndex] = true;
+
+                        break;
+                    case FaintedPayload down when down.PlayerId == selfId:
+                        fainted[down.PartyIndex] = true;
+                        break;
                 }
             }
         }

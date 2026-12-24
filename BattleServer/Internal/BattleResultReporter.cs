@@ -23,9 +23,8 @@ namespace Atlas.BattleServer.Internal
 
     public sealed record TurnActionData(string Type, string? MoveId, int? PartySlot);
 
-    // 内部記録用のためHPはクライアントへ送らない生値(DamageDealt/TargetRemainingHp)も含める。
-    public sealed record TurnResultData(
-        bool Hit, bool Critical, string Effectiveness, int DamageDealt, int TargetRemainingHp, bool TargetFainted, int? NewActiveIndex);
+    // Eventsの要素は起きたことの種類ごとに項目が違う。
+    public sealed record TurnResultData(IReadOnlyList<object> Events);
 
     // 対戦結果をRust APIサーバーの内部API(BattleInternalService/ReportResult)へ報告する。
     // サービス間シークレットはメタデータx-internal-secretで送り、共有値は両サーバーとも

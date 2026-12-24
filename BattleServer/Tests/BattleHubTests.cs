@@ -169,24 +169,22 @@ namespace Atlas.BattleServer.Tests
             await b.SwitchAsync(1);
             await a.SubmitMoveAsync(new MoveRequest("19"));
             await ra.WaitForAsync(r => r.Turns.Count == 1);
-            var switchAction = ra.Turns[0].Actions[0];
-            Assert.Equal(ActionType.Switch, switchAction.Type);
-            Assert.Equal("pB", switchAction.PlayerId);
-            Assert.Equal(1, switchAction.NewActiveIndex);
-            Assert.Equal("b2", switchAction.RevealedPachimon?.PlayerPachimonId);
-            Assert.Equal(ActionType.Move, ra.Turns[0].Actions[1].Type);
+            var switchedIn = Assert.IsType<SwitchedInPayload>(ra.Turns[0].Events[0]);
+            Assert.Equal("pB", switchedIn.PlayerId);
+            Assert.Equal(1, switchedIn.PartyIndex);
+            Assert.Equal(1002, switchedIn.RevealedPachimonId);
+            Assert.Equal("pA", Assert.IsType<MoveUsedPayload>(ra.Turns[0].Events[1]).PlayerId);
 
             // 決着まで殴り合う。強制交代ターンは、倒れた側だけが生存している枠へ交代する(相手は待つ)
-            var active = new Dictionary<string, int> { ["pA"] = 0, ["pB"] = 1 };
             var fainted = new Dictionary<string, bool[]> { ["pA"] = new bool[3], ["pB"] = new bool[3] };
+            var forcedTurns = new List<(int TurnNumber, string[] Switching)>();
             while (true)
             {
                 Assert.True(ra.Turns.Count < 200, "battle did not finish");
                 var last = ra.Turns[^1];
-                foreach (var action in last.Actions.Where(x => x.Type == ActionType.Move && x.TargetFainted))
+                foreach (var down in last.Events.OfType<FaintedPayload>())
                 {
-                    var target = action.PlayerId == "pA" ? "pB" : "pA";
-                    fainted[target][active[target]] = true;
+                    fainted[down.PlayerId][down.PartyIndex] = true;
                 }
 
                 // 最後のターンの結果の直後は、決着の通知がまだ届いていないことがある。全滅したら送らずに決着を待つ
@@ -207,8 +205,7 @@ namespace Atlas.BattleServer.Tests
 
                     foreach (var (hub, playerId) in new[] { (a, "pA"), (b, "pB") }.Where(x => last.PlayersRequiringForcedSwitch.Contains(x.Item2)))
                     {
-                        active[playerId] = Array.FindIndex(fainted[playerId], f => !f);
-                        await hub.SwitchAsync(active[playerId]);
+                        await hub.SwitchAsync(Array.FindIndex(fainted[playerId], f => !f));
                     }
                 }
                 else
@@ -220,12 +217,11 @@ namespace Atlas.BattleServer.Tests
 
                 if (forcedSwitchTurn)
                 {
-                    // 倒れた側の交代だけが処理され、待っていた側はSkipになる
-                    var forcedActions = ra.Turns[before].Actions;
-                    Assert.All(forcedActions.Where(x => last.PlayersRequiringForcedSwitch.Contains(x.PlayerId)),
-                        x => Assert.Equal(ActionType.Switch, x.Type));
-                    Assert.All(forcedActions.Where(x => !last.PlayersRequiringForcedSwitch.Contains(x.PlayerId)),
-                        x => Assert.Equal(ActionType.Skip, x.Type));
+                    // 倒れた側の交代だけが処理され、待っていた側には何も起きない(Skipになることは結果報告で確かめる)
+                    var forced = ra.Turns[before];
+                    Assert.Equal(last.PlayersRequiringForcedSwitch,
+                        forced.Events.Select(e => Assert.IsType<SwitchedInPayload>(e).PlayerId));
+                    forcedTurns.Add((forced.TurnNumber, last.PlayersRequiringForcedSwitch));
                 }
             }
 
@@ -239,13 +235,37 @@ namespace Atlas.BattleServer.Tests
             Assert.True(host.ApiServer.Received.TryPeek(out var received));
             Assert.Equal(BattleServerTestHost.InternalSecret, received.Secret);
 
+            // 2つの接続には、同じイベントが同じ順で届く
+            await rb.WaitForAsync(r => r.Turns.Count == ra.Turns.Count);
+            for (int i = 0; i < ra.Turns.Count; i++)
+            {
+                Assert.Equal(ra.Turns[i].Events, rb.Turns[i].Events);
+            }
+
             var report = received.Request;
             Assert.Equal("m", report.MatchId);
             Assert.Equal(ra.Ends[0].WinnerId, report.WinnerId);
             Assert.Equal("pA", report.Player1Id);
             Assert.Equal("pB", report.Player2Id);
             Assert.Equal(["a1", "a2", "a3"], report.Player1SelectedPachimon);
-            Assert.Equal(ra.Turns.Sum(t => t.Actions.Length), report.Turns.Count);
+            // 記録は行動1つにつき1行。決着したターンだけは、処理されなかった行動の分が無い
+            var finalTurn = ra.Turns[^1];
+            int finalActions = finalTurn.Events.Count(e => e is MoveUsedPayload or SwitchedInPayload);
+            Assert.Equal((ra.Turns.Count - 1) * 2 + finalActions, report.Turns.Count);
+            Assert.All(ra.Turns.SkipLast(1), t => Assert.Equal(2, report.Turns.Count(x => x.TurnNumber == t.TurnNumber)));
+            Assert.NotEmpty(forcedTurns);
+            foreach (var (turnNumber, switching) in forcedTurns)
+            {
+                var waiting = report.Turns.Single(x => x.TurnNumber == turnNumber && !switching.Contains(x.PlayerId));
+                AssertSkipRecord(waiting);
+            }
+
+            var damaged = report.Turns
+                .SelectMany(x => JsonDocument.Parse(x.ResultDataJson).RootElement.GetProperty("events").EnumerateArray())
+                .First(e => e.GetProperty("type").GetString() == "MoveDamaged");
+            Assert.True(damaged.GetProperty("damage").GetInt32() > 0);
+            Assert.Equal(140 - damaged.GetProperty("damage").GetInt32(), damaged.GetProperty("remainingHp").GetInt32());
+
             using var actionData = JsonDocument.Parse(report.Turns[0].ActionDataJson);
             Assert.Equal("Switch", actionData.RootElement.GetProperty("type").GetString());
             Assert.Equal(1, actionData.RootElement.GetProperty("partySlot").GetInt32());
@@ -286,7 +306,7 @@ namespace Atlas.BattleServer.Tests
             await b.SwitchAsync(2);
             await a.SubmitMoveAsync(new MoveRequest("19"));
             await ra.WaitForAsync(r => r.Turns.Count == 1);
-            int opponentHpAfterHit = ra.Turns[0].Actions.Single(x => x.PlayerId == "pA").TargetRemainingHpPercent;
+            int opponentHpAfterHit = ra.Turns[0].Events.OfType<MoveDamagedPayload>().Single(x => x.PlayerId == "pB").HpPercent;
 
             await a.DisposeAsync();
             await rb.WaitForAsync(r => r.OpponentDisconnectedCount == 1);
@@ -367,8 +387,15 @@ namespace Atlas.BattleServer.Tests
             // 戻した状態のまま、交代する側が交代すれば強制交代ターンが進む
             await (switching == "pA" ? a2 : b2).SwitchAsync(1);
             await ra2.WaitForAsync(r => r.Turns.Count == 1);
-            Assert.Contains(ra2.Turns[0].Actions, x => x.PlayerId == switching && x.Type == ActionType.Switch);
-            Assert.Contains(ra2.Turns[0].Actions, x => x.PlayerId == waiting && x.Type == ActionType.Skip);
+            var switched = Assert.IsType<SwitchedInPayload>(Assert.Single(ra2.Turns[0].Events));
+            Assert.Equal(switching, switched.PlayerId);
+
+            // 待っていた側がSkipになることは、決着させて結果報告で確かめる
+            await (switching == "pA" ? a2 : b2).ForfeitAsync();
+            await host.ApiServer.WaitForCountAsync(1);
+            Assert.True(host.ApiServer.Received.TryPeek(out var received));
+            AssertSkipRecord(received.Request.Turns.Single(
+                x => x.TurnNumber == ra2.Turns[0].TurnNumber && x.PlayerId == waiting));
         }
 
         [Fact]
@@ -385,9 +412,9 @@ namespace Atlas.BattleServer.Tests
             await a.SubmitMoveAsync(new MoveRequest("19"));
             await ra.WaitForAsync(r => r.Turns.Count == 1);
 
-            var actions = ra.Turns[0].Actions;
-            Assert.Contains(actions, x => x.PlayerId == "pA" && x.Type == ActionType.Move);
-            Assert.Contains(actions, x => x.PlayerId == "pB" && x.Type == ActionType.Skip);
+            var events = ra.Turns[0].Events;
+            Assert.Contains(events, x => x is MoveUsedPayload { PlayerId: "pA" });
+            Assert.Contains(events, x => x is CouldNotActPayload { PlayerId: "pB" });
         }
 
         [Fact]
@@ -413,7 +440,7 @@ namespace Atlas.BattleServer.Tests
             Assert.Equal(1, ra.TurnStarts[0]);
 
             await ra.WaitForAsync(r => r.Turns.Count == 1);
-            Assert.Contains(ra.Turns[0].Actions, x => x.PlayerId == "pB" && x.Type == ActionType.Skip);
+            Assert.Contains(ra.Turns[0].Events, x => x is CouldNotActPayload { PlayerId: "pB" });
         }
 
         [Fact]
@@ -591,7 +618,7 @@ namespace Atlas.BattleServer.Tests
 
             await ra.WaitForAsync(r => r.Ends.Count == 1);
             Assert.Equal(new BattleEndPayload("pA", BattleEndReason.Forfeit), ra.Ends[0]);
-            Assert.All(ra.Turns, t => Assert.Contains(t.Actions, x => x.PlayerId == "pB" && x.Type == ActionType.Skip));
+            Assert.All(ra.Turns, t => Assert.Contains(t.Events, x => x is CouldNotActPayload { PlayerId: "pB" }));
             await host.ApiServer.WaitForCountAsync(1);
         }
 
@@ -661,7 +688,6 @@ namespace Atlas.BattleServer.Tests
             // 人は準備を送ってから技を送り、倒れたら生きている控えに交代するだけ。ボットは人の準備がそろって
             // 制限時間を数え始めてから(OnTurnStart)自分で技・交代を送るので、決着まで進む
             var fainted = new bool[3];
-            int active = 0;
             while (ra.Ends.Count == 0)
             {
                 Assert.True(ra.Turns.Count < 200, "battle did not finish");
@@ -669,17 +695,16 @@ namespace Atlas.BattleServer.Tests
                 int before = ra.Turns.Count;
                 await a.ReadyForTurnAsync();
                 var last = before > 0 ? ra.Turns[^1] : null;
-                if (last is not null && last.Actions.Any(x => x.PlayerId == "pBot" && x.Type == ActionType.Move && x.TargetFainted))
+                foreach (var down in last?.Events.OfType<FaintedPayload>().Where(x => x.PlayerId == "pA") ?? [])
                 {
-                    fainted[active] = true;
+                    fainted[down.PartyIndex] = true;
                 }
 
                 try
                 {
                     if (last is not null && last.PlayersRequiringForcedSwitch.Contains("pA"))
                     {
-                        active = Array.FindIndex(fainted, f => !f);
-                        await a.SwitchAsync(active);
+                        await a.SwitchAsync(Array.FindIndex(fainted, f => !f));
                     }
                     else if (last is null || last.PlayersRequiringForcedSwitch.Length == 0)
                     {
@@ -728,6 +753,14 @@ namespace Atlas.BattleServer.Tests
             await host.ApiServer.WaitForCountAsync(1);
             Assert.True(host.ApiServer.Received.TryPeek(out var received));
             Assert.Equal("", received.Request.WinnerId);
+        }
+
+        private static void AssertSkipRecord(Atlas.Internal.V1.BattleTurn record)
+        {
+            using var actionData = JsonDocument.Parse(record.ActionDataJson);
+            Assert.Equal("Skip", actionData.RootElement.GetProperty("type").GetString());
+            using var resultData = JsonDocument.Parse(record.ResultDataJson);
+            Assert.Equal(0, resultData.RootElement.GetProperty("events").GetArrayLength());
         }
 
         private static async Task HitUntilForcedSwitchAsync(IBattleHub a, TestReceiver ra, IBattleHub b)

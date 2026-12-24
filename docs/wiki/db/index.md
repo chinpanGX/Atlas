@@ -3,8 +3,8 @@ title: "DB"
 status: current
 area: db
 related: [conventions/naming-and-ids, conventions/nullable, conventions/items, master-data/tables, server/player, server/party, server/scout, server/matchmaking, server/internal-api, server/stale-match-cleanup, server/game-log]
-code: [Server/migrations, Server/src/db.rs, Server/src/model, Server/src/service, BattleServer/Internal/BattleResultReporter.cs]
-updated: 2026-10-18
+code: [Server/migrations, Server/src/db.rs, Server/src/model, Server/src/service, BattleServer/Internal/BattleResultReporter.cs, BattleServer/Battle/BattleCoordinator.cs]
+updated: 2026-12-25
 ---
 
 # DB
@@ -167,12 +167,23 @@ erDiagram
 | `turn_number` | INT | NOT NULL | |
 | `player_id` | CHAR(26) | NOT NULL, FK → `players` | 行動した側 |
 | `action_data` | JSON | NOT NULL | `{"type": "Move"/"Switch"/"Skip", "moveId", "partySlot"}` |
-| `result_data` | JSON | NOT NULL | `{"hit","critical","effectiveness","damageDealt","targetRemainingHp","targetFainted","newActiveIndex"}` |
+| `result_data` | JSON | NOT NULL | `{"events":[...]}`。その行動で起きたことを、起きた順に持つ |
 | `created_at` | DATETIME(3) | NOT NULL | |
 
 - 1ターン内の行動ごとに1行
 - `action_data`・`result_data` はバトルサーバーが作り、APIサーバーは解釈せずに保存する。HP の実数やダメージ量など、
   クライアントには送らない値も含む
+- `events` の要素は、`type` ごとに項目が違う。起きたことが無い行動は、空の配列になる
+
+| `type` | ほかの項目 |
+|---|---|
+| `MoveUsed` | `playerId`、`moveId` |
+| `MoveMissed` | `playerId` |
+| `NoEffect` | `targetPlayerId`、`partyIndex` |
+| `MoveDamaged` | `targetPlayerId`、`partyIndex`、`damage`、`remainingHp`、`critical`、`effectiveness` |
+| `Fainted` | `playerId`、`partyIndex` |
+| `SwitchedIn` | `playerId`、`partyIndex`、`remainingHp` |
+| `CouldNotAct` | `playerId` |
 
 ## マスタのテーブル
 

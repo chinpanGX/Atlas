@@ -1,0 +1,5 @@
+enum: MoveEffectKind
+members:
+  - id: 1
+    key: RaiseCriticalStage
+    name: 急所ランク上昇

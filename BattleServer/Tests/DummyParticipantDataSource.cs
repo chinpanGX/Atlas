@@ -6,7 +6,7 @@ namespace Atlas.BattleServer.Tests
 {
     // BattleHubTests用のIParticipantDataSource。Hubの進行(参加・選出・ターン・切断)だけを検証するため、
     // player_pachimon_idに関わらず固定ステータス・固定技で組み立て、所持チェックもしない。
-    // パーティはPlayerIdの末尾の文字(小文字)+枠番号の6体("pA"なら"a1"〜"a6")で、PachimonIdは1001〜1006。
+    // パーティはPlayerIdの末尾の文字(小文字)+枠番号の6体("pA"なら"a1"〜"a6")で、PachimonIdは1001〜1006(選出後も同じ)。
     // 本物(ApiParticipantDataSource)の変換はLoadoutBuilderTests/ApiParticipantDataSourceTestsで検証する。
     public sealed class DummyParticipantDataSource : IParticipantDataSource
     {
@@ -36,7 +36,9 @@ namespace Atlas.BattleServer.Tests
 
         public Task<IReadOnlyList<ParticipantLoadout>?> ResolveAsync(string playerId, IReadOnlyList<string> playerPachimonIds) =>
             Task.FromResult<IReadOnlyList<ParticipantLoadout>?>(
-                playerPachimonIds.Select(_ => new ParticipantLoadout(DummyPachimonId, DummyStats, DummyMoves)).ToList());
+                playerPachimonIds
+                    .Select(id => new ParticipantLoadout(DummyPachimonId + (id[^1] - '1'), DummyStats, DummyMoves))
+                    .ToList());
 
         private sealed class AllNormalTypeChart : ITypeChart
         {

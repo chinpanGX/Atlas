@@ -440,18 +440,30 @@ namespace Atlas.BattleServer.Battle
             var core = session.Core!;
             var result = BattleEngine.ProcessTurn(core, pending[0]?.Action, pending[1]?.Action, dataSource.TypeChart, random);
 
-            var actions = new List<ActionResult>(result.Actions.Count);
-            foreach (var outcome in result.Actions)
+            var events = new List<IBattleEventPayload>();
+            foreach (var log in result.Actions)
             {
-                int actorSlot = ToSlot(outcome.Side);
-                actions.Add(ToActionResult(session, outcome, pending[actorSlot]?.MoveId));
-                session.TurnLog.Add(ToTurnRecord(session, result.TurnNumber, outcome, pending[actorSlot]?.MoveId));
+                int actorSlot = ToSlot(log.Side);
+                string? moveId = pending[actorSlot]?.MoveId;
+                var records = new List<object>(log.Events.Count);
+                foreach (var battleEvent in log.Events)
+                {
+                    var (sent, record) = ConvertEvent(session, battleEvent, moveId);
+                    events.Add(sent);
+                    records.Add(record);
+                }
+
+                session.TurnLog.Add(new BattleTurnRecord(
+                    result.TurnNumber,
+                    session.Participants[actorSlot]!.PlayerId,
+                    new TurnActionData(log.Kind.ToString(), log.Kind == BattleActionKind.Move ? moveId : null, log.PartySlot),
+                    new TurnResultData(records)));
             }
 
             var payload = new TurnResultPayload(
                 result.TurnNumber,
-                actions.ToArray(),
-                result.PlayersRequiringForcedSwitch.Select(s => session.Participants[ToSlot(s)]!.PlayerId).ToArray());
+                result.PlayersRequiringForcedSwitch.Select(s => session.Participants[ToSlot(s)]!.PlayerId).ToArray(),
+                events.ToArray());
             Broadcast(session, r => r.OnTurnResult(payload));
 
             if (result.BattleEnd is { } end)
@@ -472,57 +484,63 @@ namespace Atlas.BattleServer.Battle
             BeginTurn(session);
         }
 
-        private ActionResult ToActionResult(BattleSession session, BattleActionOutcome outcome, string? moveId)
+        // 起きたこと1つを、クライアントへ送る形と対戦の記録に残す形にする。
+        // 記録は内部用なので、クライアントへ送らないダメージ量とHPの実数も入れる。
+        private static (IBattleEventPayload Payload, object Record) ConvertEvent(
+            BattleSession session, BattleEvent battleEvent, string? moveId)
         {
-            int actorSlot = ToSlot(outcome.Side);
-            var actor = session.Participants[actorSlot]!;
-            string playerId = actor.PlayerId;
-            var core = session.Core!;
+            string PlayerIdOf(BattleSideId side) => session.Participants[ToSlot(side)]!.PlayerId;
+            int PercentOf(BattleSideId side, int index, int hp) =>
+                HpPercent(hp, session.Core!.GetSide(side).Party[index].Stats.Hp);
 
-            switch (outcome.Kind)
+            switch (battleEvent)
             {
-                case BattleActionKind.Move:
+                case MoveUsedEvent e:
+                    return (new MoveUsedPayload(PlayerIdOf(e.Side), moveId!),
+                        new { type = "MoveUsed", playerId = PlayerIdOf(e.Side), moveId });
+                case MoveMissedEvent e:
+                    return (new MoveMissedPayload(PlayerIdOf(e.Side)),
+                        new { type = "MoveMissed", playerId = PlayerIdOf(e.Side) });
+                case NoEffectEvent e:
+                    return (new NoEffectPayload(PlayerIdOf(e.TargetSide), e.TargetIndex),
+                        new { type = "NoEffect", targetPlayerId = PlayerIdOf(e.TargetSide), partyIndex = e.TargetIndex });
+                case MoveDamagedEvent e:
+                    return (new MoveDamagedPayload(
+                            PlayerIdOf(e.TargetSide), e.TargetIndex, PercentOf(e.TargetSide, e.TargetIndex, e.RemainingHp),
+                            e.Critical, e.Effectiveness),
+                        new
+                        {
+                            type = "MoveDamaged",
+                            targetPlayerId = PlayerIdOf(e.TargetSide),
+                            partyIndex = e.TargetIndex,
+                            damage = e.Damage,
+                            remainingHp = e.RemainingHp,
+                            critical = e.Critical,
+                            effectiveness = e.Effectiveness.ToString(),
+                        });
+                case FaintedEvent e:
+                    return (new FaintedPayload(PlayerIdOf(e.Side), e.PartyIndex),
+                        new { type = "Fainted", playerId = PlayerIdOf(e.Side), partyIndex = e.PartyIndex });
+                case SwitchedInEvent e:
                 {
-                    // 交代は必ず技より先に処理されるため、ターン終了後の相手の場のパチモンが技の対象そのもの。
-                    var target = core.GetSide(core.GetOpponentSideId(outcome.Side)).Active;
-                    return new ActionResult(
-                        playerId, ActionType.Move, moveId, outcome.Hit, outcome.Critical, outcome.Effectiveness,
-                        HpPercent(outcome.TargetRemainingHp, target.Stats.Hp), outcome.TargetFainted,
-                        NewActiveIndex: null, RevealedPachimon: null);
-                }
-                case BattleActionKind.Switch:
-                {
-                    int newIndex = outcome.NewActiveIndex!.Value;
-                    var switchedIn = core.GetSide(outcome.Side).Party[newIndex];
-                    PachimonBattleState? revealed = null;
-                    if (!actor.Revealed[newIndex])
+                    var participant = session.Participants[ToSlot(e.Side)]!;
+                    int? revealedPachimonId = null;
+                    if (!participant.Revealed[e.PartyIndex])
                     {
-                        actor.Revealed[newIndex] = true;
-                        revealed = ToPachimonBattleState(actor, core.GetSide(outcome.Side), newIndex);
+                        participant.Revealed[e.PartyIndex] = true;
+                        revealedPachimonId = participant.Loadouts![e.PartyIndex].PachimonId;
                     }
 
-                    return new ActionResult(
-                        playerId, ActionType.Switch, null, Hit: true, Critical: false, EffectivenessResult.Normal,
-                        HpPercent(outcome.TargetRemainingHp, switchedIn.Stats.Hp), TargetFainted: false,
-                        newIndex, revealed);
+                    return (new SwitchedInPayload(
+                            participant.PlayerId, e.PartyIndex, PercentOf(e.Side, e.PartyIndex, e.RemainingHp), revealedPachimonId),
+                        new { type = "SwitchedIn", playerId = participant.PlayerId, partyIndex = e.PartyIndex, remainingHp = e.RemainingHp });
                 }
+                case CouldNotActEvent e:
+                    return (new CouldNotActPayload(PlayerIdOf(e.Side)),
+                        new { type = "CouldNotAct", playerId = PlayerIdOf(e.Side) });
                 default:
-                    return new ActionResult(
-                        playerId, ActionType.Skip, null, Hit: false, Critical: false, EffectivenessResult.Normal,
-                        TargetRemainingHpPercent: 0, TargetFainted: false, NewActiveIndex: null, RevealedPachimon: null);
+                    throw new InvalidOperationException($"unknown battle event: {battleEvent.GetType().Name}");
             }
-        }
-
-        private static BattleTurnRecord ToTurnRecord(BattleSession session, int turnNumber, BattleActionOutcome outcome, string? moveId)
-        {
-            var actionData = new TurnActionData(
-                outcome.Kind.ToString(),
-                outcome.Kind == BattleActionKind.Move ? moveId : null,
-                outcome.Kind == BattleActionKind.Switch ? outcome.NewActiveIndex : null);
-            var resultData = new TurnResultData(
-                outcome.Hit, outcome.Critical, outcome.Effectiveness.ToString(), outcome.DamageDealt,
-                outcome.TargetRemainingHp, outcome.TargetFainted, outcome.NewActiveIndex);
-            return new BattleTurnRecord(turnNumber, session.Participants[ToSlot(outcome.Side)]!.PlayerId, actionData, resultData);
         }
 
         // winnerSlotがnullの場合は勝者なし(両者とも未選出・両者とも放置・開始前に両者不在)。

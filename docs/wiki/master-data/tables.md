@@ -3,13 +3,13 @@ title: "マスターデータのテーブル"
 status: current
 area: master-data
 related: [master-data/pipeline, features/pachimon, battle-server/battle-core]
-code: [Shared/master-data/schema, Shared/master-data/csv]
-updated: 2026-10-19
+code: [Shared/master-data/schema, Shared/master-data/csv, BattleServer/Battle/MoveEffectFactory.cs]
+updated: 2026-12-25
 ---
 
 # マスターデータのテーブル
 
-本家ポケモンの対戦から、天候・フィールド・持ち物・特性・技の追加効果を外した構成。レベルアップで技を覚える仕組みは無く、
+本家ポケモンの対戦から、天候・フィールド・持ち物・特性・技の追加効果(状態異常・能力変化)を外した構成。レベルアップで技を覚える仕組みは無く、
 パチモンに「技グループ」を紐付ける。
 
 ## pachimon(136件)
@@ -52,8 +52,23 @@ updated: 2026-10-19
 | `base_power` | 威力。変化技は0 |
 | `accuracy` | 命中率 |
 | `max_pp` | |
+| `priority` | 優先度。-7〜5。値が大きい技ほど先に動く。通常の技は0。`targets: [client]` で、DB には入れない |
 
-変化技は定義できるが、追加効果が無いため現状は効果なし。初期技は物理・特殊技だけにする。
+変化技は定義できるが、使える効果がまだ無いため、現状は効果なし。初期技は物理・特殊技だけにする。
+
+## move_effects(技の効果。15件)
+
+1行が、1つの技の1つの効果を表す。`targets: [client]` で、DB には入れない。
+
+| 列 | 説明 |
+|---|---|
+| `move_effect_id` | PK |
+| `move_id` | FK → `moves` |
+| `effect` | `move_effect_kind`。効果の部品。今は `RaiseCriticalStage`(急所ランク上昇)だけ |
+| `param` | 部品に渡す数。`RaiseCriticalStage` では上げる急所ランク(1〜3) |
+
+- どの技がどの効果を持つかを CSV に書き、効果の処理は C# の部品にする([バトルの計算](../battle-server/battle-core.md))
+- 未対応の効果、範囲外の `param`、範囲外の `priority` は、パイプラインの `validate` では確かめない。バトルサーバーが起動時に確かめる
 
 ## type_chart(324件 = 18タイプ × 18タイプ)
 
@@ -128,4 +143,4 @@ updated: 2026-10-19
 
 ## Enum
 
-`Shared/master-data/schema/enums/` の `pachimon_type`(18タイプ + `NONE`)、`rarity`、`move_category`、`type_effectiveness`。
+`Shared/master-data/schema/enums/` の `pachimon_type`(18タイプ + `NONE`)、`rarity`、`move_category`、`type_effectiveness`、`move_effect_kind`。

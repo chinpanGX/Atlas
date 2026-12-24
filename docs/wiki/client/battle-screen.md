@@ -4,7 +4,7 @@ status: current
 area: client
 related: [features/battle, battle-server/contracts, battle-server/battle-flow, client/screens]
 code: [Client/AtlasUnityProject/Assets/Scripts/Presentation/Battle, Client/AtlasUnityProject/Assets/Scripts/Domain/IBattleConnection.cs, Client/AtlasUnityProject/Assets/Scripts/Infrastructure/Realtime]
-updated: 2026-10-18
+updated: 2026-12-25
 ---
 
 # バトル画面
@@ -37,13 +37,13 @@ updated: 2026-10-18
 ## 状態の持ち方
 
 - Payload は全体のスナップショットではなくターンごとの差分なので、`BattlePresenter` が自分と相手の選出各枠の状態(種族・HP%・瀕死・場の枠)を
-  ローカルに持って更新する。`OnMatchStart` で初期化し(再接続時の再送もこれで復元)、`OnTurnResult` の各行動で更新する
-- 相手の枠は、場に出て公開されるまで種族が分からない。一度公開された枠に交代で戻ったときは `RevealedPachimon` が送られないため、
-  枠ごとに覚えておき `NewActiveIndex` で引き直す
+  ローカルに持って更新する。`OnMatchStart` で初期化し(再接続時の再送もこれで復元)、`OnTurnResult` のイベントごとに更新する。HP と瀕死は、イベントの `PartyIndex` の枠に反映する
+- 相手の枠は、場に出て公開されるまで種族が分からない。一度公開された枠に交代で戻ったときは `RevealedPachimonId` が送られないため、
+  枠ごとに覚えておき `PartyIndex` で引き直す
 - 技の表示・送信は、手元の所持データではなく `OnMatchStart` の `SelfMoves`(バトルサーバーが判定に使う技)を使う
 - 自分の個体の能力(最大 HP・詳細の能力値)は、ステータスポイントが `OnMatchStart` に含まれないため、手元の所持データ(`IPachimonService`)の
   割り振りを足して計算する。対戦中は育成できないため、バトルサーバーが判定に使う値と食い違わない。手元に無い個体(通常は起きない)は割り振り0として扱う
-- 残り PP は `SelfMoves` の値から、自分が技を使うたびにローカルで減らす(命中・外れに関わらず1減る)。PP が0の技のボタンは押せなくする
+- 残り PP は `SelfMoves` の値から、自分の `MoveUsedEvent` が届くたびにローカルで1減らす(命中・外れに関わらない)。PP が0の技のボタンは押せなくする
 
 ## 対戦の開始
 
@@ -57,12 +57,15 @@ updated: 2026-10-18
 
 ## 入力と演出
 
-- 行動を送るとコマンドを隠し、「相手の 行動を 待っています…」を出す。ターン結果が届いたら行動順に1文ずつメッセージを流し、HP・場の
-  パチモンの表示もその文に合わせて更新する。流し終えてからコマンドを戻す
+- 行動を送るとコマンドを隠し、「相手の 行動を 待っています…」を出す。ターン結果が届いたら、イベントを先頭から順に再生する。1文ずつ
+  メッセージを流し、HP・場のパチモンの表示もその文に合わせて更新する。流し終えてからコマンドを戻す
   - 1文は1.2秒で自動的に送る。タップで早送り
   - 技: 「(相手の)X の 技名!」→ 技の演出と HP ゲージ → 外れ/急所 → 効果(超ばつぐん・ばつぐん・いまひとつ・超いまひとつ・効果なし)→ 倒れた
+    - `MoveUsedEvent` では技名の文だけを出し、技を覚えておく。演出には当たり外れ・急所・相性が要るため、次の
+      `MoveDamagedEvent`・`MoveMissedEvent`・`NoEffectEvent` で流す
   - 交代: 「ゆけっ! X!」/「相手は X を くりだした!」
-  - 何もしなかった: 「X は 行動できなかった!」。強制交代ターンで待っていた側と、同じターンに先に倒れた側は出さない
+  - 何もしなかった: `CouldNotActEvent` が届いたら「X は 行動できなかった!」。強制交代ターンで待っていた側と、同じターンに先に倒れた側には
+    このイベントが来ない(出すかどうかは BattleCore が決める)
   - 文言は `BattleMessageBuilder` にまとめる
 - 演出中に次のターン結果や決着が届いても割り込ませず、届いた順に後ろへ並べる
 - HP ゲージ(`HpGaugeView`): 技で HP が変わったときは少しずつ減らし(LitMotion、ゲージ全体で1秒・最短0.25秒)、減り終わってから次の文へ進む。

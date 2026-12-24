@@ -4,7 +4,7 @@ status: current
 area: features
 related: [server/matchmaking, battle-server/battle-flow, battle-server/battle-core, client/battle-screen]
 code: [BattleServer/Battle/BattleCoordinator.cs, BattleServer/Battle/BattleBotPlayer.cs, BattleServer/Battle/BattleTimingOptions.cs, Server/src/service/matchmaking_service.rs, Shared/BattleCore/Runtime]
-updated: 2026-11-07
+updated: 2026-12-25
 ---
 
 # 対戦
@@ -42,7 +42,8 @@ updated: 2026-11-07
 - 時間内に選ばなかった場合、そのターンは何もしない(相手の行動だけが行われる)
 - 両者の行動がそろったら、次の順番で行動する
   1. 交代は技より先
-  2. 技どうしは、すばやさが高い方が先。同じならランダム(先制技は無い)
+  2. 技どうしは、優先度が高い方が先。先に動ける技(先制技)は、すばやさが低くても先に出る
+  3. 優先度が同じなら、すばやさが高い方が先。すばやさも同じならランダム
 - 行動の結果は、行動した順に1文ずつメッセージで流れ、HP ゲージもそれに合わせて減る
 - 物理技は体当たり、特殊技は技のタイプの色のビームで演出し、攻撃を受けた側は相性(ばつぐん・いまひとつ等)に応じた大きさで揺れる
 
@@ -51,14 +52,14 @@ updated: 2026-11-07
 - 技を選んだ時点で PP を1使う(外れても使う)。PP が0の技は選べない
 - 命中率に従って当たり外れが決まる
 - ダメージは本家の基本式を使う。攻撃側のこうげき(物理)/とくこう(特殊)と、防御側のぼうぎょ/とくぼうで決まり、
-  さらに次の倍率がかかる
+  さらに次の倍率がかかる。倍率を掛けるたびに、端数を切り捨てる
 
 | 倍率 | 内容 |
 |---|---|
 | タイプ一致 | 技のタイプが使うパチモンのタイプと同じなら1.5倍 |
 | タイプ相性 | 0倍(効果なし)・0.5倍(いまひとつ)・1倍・2倍(ばつぐん)。相手が2タイプなら2回かけ合わせ、4倍は「超ばつぐん」・0.25倍は「超いまひとつ」と表示する |
-| 急所 | 1/16の確率で1.5倍 |
-| 乱数 | 0.85〜1.00倍 |
+| 急所 | 当たると1.5倍。確率は通常1/24。急所に当たりやすい技は1/8。必ず急所に当たる技もある |
+| 乱数 | 85〜100%(整数) |
 
 式は [バトルの計算(Atlas.BattleCore)](../battle-server/battle-core.md)。
 
@@ -125,7 +126,7 @@ sequenceDiagram
 | テーマ | していること | 詳しく |
 |---|---|---|
 | サーバー権威 | 判定はバトルサーバーだけが行う。HP は%でしか送らず、相手の選出は場に出るまで送らない。ボットも人のクライアントと同じ通知だけで判断し、盤面を覗かない | [通信契約](../battle-server/contracts.md)・[対戦の進行](../battle-server/battle-flow.md) |
-| 計算の共有 | ダメージ計算・ターン処理(`Atlas.BattleCore`)は Unity とバトルサーバーが同じソースをコンパイルする。技の効果はイベントのハンドラで足せる構造 | [バトルの計算](../battle-server/battle-core.md) |
+| 計算の共有 | ダメージ計算・ターン処理(`Atlas.BattleCore`)は Unity とバトルサーバーが同じソースをコンパイルする。技の効果は部品として足せる構造 | [バトルの計算](../battle-server/battle-core.md) |
 | 公平な制限時間 | ターンの制限時間は、両者がターン結果の演出を見終えて準備を送ってから数え始める。演出の長さで選べる時間が減らない | [対戦の進行](../battle-server/battle-flow.md)・[バトル画面](../client/battle-screen.md) |
 | 切断と再接続 | サーバーは60秒の猶予を持ち、戻った人に今の状態とターンの途中の状態(強制交代・送信済み・相手の切断)を送り直す。クライアントは同じトークンで自動でつなぎ直す | [対戦の進行](../battle-server/battle-flow.md)・[バトル画面](../client/battle-screen.md) |
 | ボット | 10秒で相手が来なければ、APIサーバーがボットと組ませ、バトルサーバーの中でボットを動かす。進行のロジックは相手が人かボットかを区別しない | [マッチング](../server/matchmaking.md)・[対戦の進行](../battle-server/battle-flow.md) |

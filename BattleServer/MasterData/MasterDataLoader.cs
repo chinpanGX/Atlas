@@ -19,7 +19,7 @@ namespace Atlas.MasterData
         /// 復号パスワードとして使う。スキーマが変わるとこの値も変わり、
         /// 古い masterdata.bytes は復号できなくなる(想定どおりの挙動)。
         /// </summary>
-        public const string ContentHash = "75e5f9947b6bfad67558c581e5a1fd755407726809e3005479de025a2a3ab9b2";
+        public const string ContentHash = "fcbfb03464b3604244913fd5e7dbee6cf60917e76afd646897c96e28fd76758c";
 
         // MasterMemoryResolver / MemoryDatabase はこのプロジェクトのビルド時に
         // MasterMemory.SourceGenerator が生成する(同一名前空間に存在する前提)。

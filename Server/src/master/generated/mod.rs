@@ -2,10 +2,12 @@
 // 直接編集せず、スプレッドシートまたは schema/ 配下の定義を変更してください。
 
 pub mod move_category;
+pub mod move_effect_kind;
 pub mod pachimon_type;
 pub mod rarity;
 pub mod type_effectiveness;
 pub mod items;
+pub mod move_effects;
 pub mod move_group_moves;
 pub mod move_groups;
 pub mod moves;
@@ -17,10 +19,12 @@ pub mod starter_party_slots;
 pub mod type_chart;
 
 pub use move_category::MoveCategory;
+pub use move_effect_kind::MoveEffectKind;
 pub use pachimon_type::PachimonType;
 pub use rarity::Rarity;
 pub use type_effectiveness::TypeEffectiveness;
 pub use items::Items;
+pub use move_effects::MoveEffects;
 pub use move_group_moves::MoveGroupMoves;
 pub use move_groups::MoveGroups;
 pub use moves::Moves;

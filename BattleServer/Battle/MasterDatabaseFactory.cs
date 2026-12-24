@@ -29,7 +29,15 @@ namespace Atlas.BattleServer.Battle
             }
 
             // スキーマ変更後にLoader(ContentHash)とbytesの配置がずれていると、ここで復号に失敗する。
-            return MasterDataLoader.Load(File.ReadAllBytes(path));
+            var database = MasterDataLoader.Load(File.ReadAllBytes(path));
+
+            // 不正な効果や優先度を、対戦の途中ではなく起動の失敗にする。
+            foreach (var move in database.MovesDataTable.All)
+            {
+                LoadoutBuilder.BuildMoveData(database, move);
+            }
+
+            return database;
         }
     }
 }
