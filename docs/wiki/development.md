@@ -3,7 +3,7 @@ title: "開発環境ガイド"
 status: current
 area: root
 related: [overview, index]
-code: [Makefile, scripts/check.sh, Server/Makefile, Server/docker-compose.yml, Server/Dockerfile, BattleServer/Dockerfile, deploy]
+code: [Makefile, scripts/check.sh, scripts/setup-pipeline.sh, Server/Makefile, Server/docker-compose.yml, Server/Dockerfile, BattleServer/Dockerfile, deploy]
 updated: 2026-12-25
 ---
 
@@ -36,14 +36,14 @@ Unity Client ──gRPC──▶ Server(Rust)           gRPC http://127.0.0.1:50
 
 | ツール | バージョン | 使う人 | 確認コマンド |
 |---|---|---|---|
-| Git(サブモジュールはSSHで取得) | — | 全員 | `git --version` |
+| Git | — | 全員 | `git --version` |
 | Unity | 6000.6.2f1 | Client | Unity Hubで確認 |
 | Docker Desktop | — | Server / BattleServer / Client(通しで動かす場合) | `docker compose version` |
 | Rust | edition 2024対応(1.85以上) | Server | `cargo --version` |
 | make | — | Server / Unity向けのC#の生成 | `make --version`(Git Bashには無いので導入が必要。下記「makeの導入」参照) |
 | sqlx-cli | — | Server | `sqlx --version`(`cargo install sqlx-cli --no-default-features --features mysql`) |
 | .NET SDK | 10 | BattleServer / master-data-pipeline / Unity向けのC#の生成(`make proto-gen`) | `dotnet --version` |
-| Python | 3.10以上 | master-data-pipeline | `python --version`(`pip install -r master-data-pipeline/requirements.txt`) |
+| Python | 3.10以上 | master-data-pipeline | `python --version`(依存の導入は下記「リポジトリの取得」) |
 
 Client担当でも、実際のサーバーにつないで動かすならServer・BattleServerを起動できる状態にしておく。
 
@@ -70,16 +70,35 @@ Git Bashには`make`が含まれていないため、次のどれかで入れる
 ## 2. リポジトリの取得
 
 ```bash
-git clone --recurse-submodules <リポジトリURL>
-# 既にcloneしている場合
-git submodule update --init --recursive
+git clone <リポジトリURL>
 ```
 
-`master-data-pipeline` / `UnityScreenNavigator` はサブモジュール([.gitmodules](../../.gitmodules))。
-Supplement(自作の共通ユーティリティ)はサブモジュールにせず、Clientの`manifest.json`からgitのURLで参照している。
-`UnityScreenNavigator`(画面遷移ライブラリのフォーク)はClientの`manifest.json`から`file:`で参照しているため、
-サブモジュールを取得しないとUnityプロジェクトを開けない。フォークを直したときは、フォーク側でコミット・pushしてから
-Atlas側でサブモジュールの参照先コミットを更新してコミットする
+Supplement(自作の共通ユーティリティ)と`UnityScreenNavigator`(画面遷移ライブラリのフォーク)は、
+Clientの`manifest.json`からgitのURLとタグで参照している。Unityが取得するので、手で用意するものは無い。
+
+### マスターデータの生成ツールの準備
+
+マスターデータを生成する前に、リポジトリ直下で実行する。cloneやワークツリーを作るたびに実行する必要は無い。
+
+```bash
+make pipeline-setup                                    # master-data-pipeline/ にclone(gitに入れない)してツールをビルドする
+pip install -r master-data-pipeline/requirements.txt
+```
+
+- 取得するコミットは`scripts/setup-pipeline.sh`に書いてある。何度実行してもよい
+- `master-data-pipeline/`に、コミットしていない変更か、どのブランチにもタグにも無いコミットがあると、何も変えずに止まる
+
+### フォークと生成ツールを直す
+
+`UnityScreenNavigator`のフォークを直すとき。
+
+1. 手元の`manifest.json`だけを`file:`に変えて試す。`file:`のままコミットしない
+2. フォークへpushし、新しいタグ(例: `v1.8.0-atlas.2`)を付ける
+3. `manifest.json`のタグを変える
+
+`master-data-pipeline`のツールを直すときは、Atlasの外の別のcloneで直す。pushしてから、
+`scripts/setup-pipeline.sh`の`commit`を変える。Atlasの中の`master-data-pipeline/`で直さないのは、
+ワークツリーを消すと、中のcloneの変更も警告なしで消えるため。
 
 ## 3. 共通の設定(シークレット・環境変数)
 
@@ -332,7 +351,7 @@ cd master-data-pipeline
 
 - Server向けを更新したら、`make dev`で起動し直す(投入も行う)。個別に起動しているなら、`cargo run --bin seed_master_data`でDBへ投入してServerを再起動する
 - BattleServer向けを更新したら、`dotnet test BattleServer/Tests/BattleServer.Tests.csproj`で読み込めることを確認してBattleServerを再起動する
-- ツール本体を変更したときだけ`./build.sh tools`が必要
+- 先に`make pipeline-setup`を実行しておく(上記「マスターデータの生成ツールの準備」)。ツールのビルドも行われる
 
 ### API(gRPC) — `Shared/proto/`の`.proto`・`Shared/errors.toml`を変えたとき
 
@@ -376,7 +395,7 @@ make errors-gen   # errors.toml → Unity向けのC#のエラーコード(AtlasE
   `UNITY_EMAIL`・`UNITY_PASSWORD`で入れておく。Personalでもアクティベートが要る
 - Unityのバージョンを上げたら、そのバージョンのイメージがあるかを確かめる(新しいバージョンはイメージが出るまで時間がかかる)
 - Addressablesは、プレイヤーのビルドと一緒にビルドされる(Addressablesの設定が「Preferencesに従う」で、その既定値が「一緒にビルドする」)
-- Unityのパッケージとサブモジュールは、CIで鍵なしで取れるようにHTTPSで取る(`manifest.json`のgit URLはHTTPSで書く)
+- Unityのパッケージは、CIで鍵なしで取れるようにHTTPSで取る(`manifest.json`のgit URLはHTTPSで書く)
 - ビルドのClientの接続先はコードの`GrpcAddress`のまま(`127.0.0.1`)。手元で動かすサーバーにつながる
 
 ## 8. トラブルシューティング

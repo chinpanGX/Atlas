@@ -2,13 +2,13 @@
 title: "マスターデータ"
 status: index
 area: master-data
-updated: 2026-10-11
+updated: 2026-12-25
 ---
 
 # マスターデータ
 
 正本は `Shared/master-data/` のスキーマ(`schema/tables/*.yaml`・`schema/enums/*.yaml`)と CSV。自作の
-[master-data-pipeline](../../../master-data-pipeline)(submodule)が、Rust・C# 向けの型とデータを生成する。
+[master-data-pipeline](https://github.com/chinpanGX/master-data-pipeline)が、Rust・C# 向けの型とデータを生成する。
 
 ## ページ
 

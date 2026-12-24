@@ -4,7 +4,7 @@ status: current
 area: root
 related: [overview, server/structure, battle-server/structure, master-data/pipeline]
 code: [Client/AtlasUnityProject/Packages/manifest.json, Client/AtlasUnityProject/Assets/Packages, Server/Cargo.toml, BattleServer]
-updated: 2026-10-18
+updated: 2026-12-25
 ---
 
 # 利用技術
@@ -29,8 +29,8 @@ Atlas で使っている言語・ライブラリ・ツールと、そのライ�
 |---|---|---|---|
 | [VolTech gRPC](https://github.com/chinpanGX/VolTech-gRPC) | Client と APIサーバーの通信の基盤 | MIT | デバイス認証・エラーのダイアログ・再送しても一度だけ処理する仕組み・1リクエスト1トランザクションを受け持つ。Rust のクレートと Unity のパッケージをタグで参照する |
 | [Supplement](https://github.com/chinpanGX/Supplement) | Unity の共通ユーティリティ | MIT | アセットのロード機能・メッセージング・ローカル保存機能など |
-| [master-data-pipeline](https://github.com/chinpanGX/master-data-pipeline) | マスターデータの生成 | MIT | 1つのマスターデータから、Unity・C#サーバー・Rustサーバー向けの型とデータを生成して配る。submodule |
-| [UnityScreenNavigator(フォーク)](https://github.com/chinpanGX/UnityScreenNavigator) | 画面遷移 | MIT | 元は Haruki Yano 氏の USN。Presenter 起点の遷移(VContainer 連携)・Overlay・遷移の直列化を足している。submodule |
+| [master-data-pipeline](https://github.com/chinpanGX/master-data-pipeline) | マスターデータの生成 | MIT | 1つのマスターデータから、Unity・C#サーバー・Rustサーバー向けの型とデータを生成して配る。`make pipeline-setup`で決まったコミットをcloneする |
+| [UnityScreenNavigator(フォーク)](https://github.com/chinpanGX/UnityScreenNavigator) | 画面遷移 | MIT | 元は Haruki Yano 氏の USN。Presenter 起点の遷移(VContainer 連携)・Overlay・遷移の直列化を足している。Git の URL とタグで参照する |
 
 ## クライアント(Unity)
 
