@@ -6,15 +6,28 @@ description: master-data-pipeline(Atlas/master-data-pipeline、別gitリポジ�
 # master-data-pipeline の実行
 
 `master-data-pipeline/` はAtlasとは別の`.git`を持つ独立リポジトリ(汎用ツール)。
-プロジェクト固有のスキーマ・データは `Shared/master-data/` 側にあり、`config.yaml` の
-`tables_dir`/`enums_dir`/`csv_dir` がそこを参照する構成になっている。
+Atlasのgitには入っていない。プロジェクト固有のスキーマ・データは `Shared/master-data/` 側にある。
 
-作業ディレクトリは常に `master-data-pipeline/`。
+## 最初に準備する
+
+リポジトリ直下で実行する。`master-data-pipeline/` の取得(決まったコミット)、`config.yaml` の配置、ツールのビルドを行う。
+
+```bash
+make pipeline-setup
+pip install -r master-data-pipeline/requirements.txt
+```
+
+- 設定の正本は `Shared/master-data/pipeline-config.yaml`。`master-data-pipeline/config.yaml` は
+  `make pipeline-setup` のたびに上書きされるので、直すのは正本のほう。
+- ツール本体のコードは `master-data-pipeline/` の中で直さない(ワークツリーを消すと警告なしで消える)。
+  Atlasの外の別のcloneで直し、pushしてから `scripts/setup-pipeline.sh` の `commit` を変える。
+
+以降の作業ディレクトリは常に `master-data-pipeline/`。
 
 ## 実行前の判断
 
-- **ツール本体(`tools/dotnet`, `tools/rust` 配下)のコードを変更したときだけ** `./build.sh tools` が必要。
-  スキーマ(`schema/`)やCSVの中身を変えただけなら不要。
+- ツールのビルドは `make pipeline-setup` が行う。スキーマ(`schema/`)やCSVの中身を変えただけなら、
+  ビルドし直さなくてよい。
 - 通常のスキーマ/CSV変更後のフローは `./run.sh <command>`(ビルド済みツールを呼ぶだけ)。
 
 ## 通常フロー
@@ -64,8 +77,8 @@ Addressables等の参照は壊れない)。実体が無くなった(テーブル
 
 ## 全体一括(`./run.sh all`)は避ける
 
-`all` は `download`(Google Sheets取得、認証情報が必要)から始まり、`realtime` も含まない。
-Google Sheetsから取り込みたいだけなら `./run.sh download` を単独で叩けばよい。
+`all` は `download`(Google Sheets取得)から始まり、`realtime` も含まない。
+`download` はスプレッドシートの設定が無いので使えない。CSV(`Shared/master-data/csv/`)を直接直す。
 
 ## その他の既知の制約(スキーマ設計時に効く)
 

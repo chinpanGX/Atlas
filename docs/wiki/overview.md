@@ -5,7 +5,7 @@ area: root
 related: [index, features/index, conventions/index, server/structure, client/index, battle-server/index]
 proto: [Shared/proto/atlas/v1, Shared/proto/atlas/internal/v1/battle.proto]
 code: [Server/src/main.rs, Server/src/grpc.rs, BattleServer/Program.cs, Client/AtlasUnityProject/Assets/Scripts/DI/RootLifetimeScope.cs]
-updated: 2026-11-07
+updated: 2026-12-25
 ---
 o
 # 概要(ゲームとシステムの全体像)
@@ -71,9 +71,10 @@ APIサーバー(Rust/tonic)        バトルサーバー(C#/MagicOnion)
 | `Shared/master-data/` | マスターデータのスキーマと CSV(正本)([マスターデータ](master-data/index.md)) |
 | `Shared/proto/` | APIサーバーの通信の定義(`atlas/v1` がクライアント向け、`atlas/internal/v1` がバトルサーバー向け。正本) |
 | `Shared/errors.toml` | APIサーバーの業務エラー(domain `atlas`。正本)([業務エラー](conventions/errors.md)) |
-| `master-data-pipeline/`(submodule) | マスターデータの生成ツール(自作) |
-| `UnityScreenNavigator/`(submodule) | 画面遷移ライブラリ(USN)のフォーク |
+| `master-data-pipeline/` | マスターデータの生成ツール(自作。別のリポジトリで、`make pipeline-setup`でcloneする。gitに入れない) |
 | `docs/` | この wiki(機能ページ・技術資料・画面の画像)と、元になった仕様概要書・設計書・構想・メモ |
+
+画面遷移ライブラリ(USN)の[フォーク](https://github.com/chinpanGX/UnityScreenNavigator)はこのリポジトリに置かず、Clientの`manifest.json`からgitのURLとタグで参照する。
 
 ### 生成物とその正本
 
