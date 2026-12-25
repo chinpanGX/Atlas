@@ -7,7 +7,7 @@ using MagicOnion.Client;
 namespace Atlas.BattleBot
 {
     // BattleServerに接続して1対戦を最後まで行う。選出はパーティからランダム、技は使えるもの(PPが残っているもの)から
-    // ランダム、強制交代(瀕死)の時は生存している先頭の控えに交代する(ClientのMockBattleConnectionの簡易AIと同じ方針)。
+    // ランダム(無ければわるあがき)、強制交代(瀕死)の時は生存している先頭の控えに交代する(ClientのMockBattleConnectionの簡易AIと同じ方針)。
     //
     // 受信(IBattleHubReceiver)はMagicOnionの受信処理から呼ばれるため、その中でHubを呼ばず、
     // イベントをChannelに積んでRunAsyncのループで1つずつ処理する。
@@ -52,16 +52,22 @@ namespace Atlas.BattleBot
                         case BattleStartPayload start:
                             HandleStart(start);
                             await ReadyAsync();
-                            await ActAsync(forcedSwitch: false);
+                            if (!start.PlayersUnableToAct.Contains(selfId))
+                            {
+                                await ActAsync(forcedSwitch: false);
+                            }
+
                             break;
                         case TurnResultPayload turn:
                             HandleTurn(turn);
                             // 演出が無いので、すぐに準備を送る(送らないと、相手の準備がそろっても上限まで待たされる)。
                             await ReadyAsync();
                             // 相手の強制交代ターンは、相手が交代するまで何も送れない(次のターン結果を待つ)。
-                            if (turn.PlayersRequiringForcedSwitch.Length == 0 || turn.PlayersRequiringForcedSwitch.Contains(selfId))
+                            bool forced = turn.PlayersRequiringForcedSwitch.Contains(selfId);
+                            if (forced
+                                || (turn.PlayersRequiringForcedSwitch.Length == 0 && !turn.PlayersUnableToAct.Contains(selfId)))
                             {
-                                await ActAsync(forcedSwitch: turn.PlayersRequiringForcedSwitch.Contains(selfId));
+                                await ActAsync(forced);
                             }
 
                             break;
@@ -113,7 +119,7 @@ namespace Atlas.BattleBot
                         int moveIndex = Array.IndexOf(moveIds[activeIndex], used.MoveId);
                         if (moveIndex >= 0)
                         {
-                            currentPp[activeIndex][moveIndex]--;
+                            currentPp[activeIndex][moveIndex] -= used.PpCost;
                         }
 
                         break;
@@ -138,7 +144,9 @@ namespace Atlas.BattleBot
                 }
 
                 var usable = Enumerable.Range(0, moveIds[activeIndex].Length).Where(i => currentPp[activeIndex][i] > 0).ToList();
-                var moveId = moveIds[activeIndex][usable[random.Next(usable.Count)]];
+                var moveId = usable.Count == 0
+                    ? BattleMoveIds.Struggle
+                    : moveIds[activeIndex][usable[random.Next(usable.Count)]];
                 await hub.SubmitMoveAsync(new MoveRequest(moveId));
             }
             catch (RpcException e) when (e.StatusCode == StatusCode.FailedPrecondition)

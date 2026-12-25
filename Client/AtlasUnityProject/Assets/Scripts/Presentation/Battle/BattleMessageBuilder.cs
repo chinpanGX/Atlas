@@ -1,3 +1,4 @@
+using System;
 using Atlas.Domain;
 
 namespace Atlas.Presentation.Battle
@@ -9,6 +10,8 @@ namespace Atlas.Presentation.Battle
         public const string WaitingForOpponentSelection = "相手の 選出を 待っています…";
         public const string Missed = "しかし 攻撃は はずれた!";
         public const string Critical = "急所に 当たった!";
+        public const string MoveFailed = "しかし うまく 決まらなかった!";
+        public const string StruggleName = "わるあがき";
         // 接続の状態(メッセージ枠ではなく画面上部の帯に出す)。
         public const string OpponentDisconnected = "相手の 接続を 待っています…";
         public const string Reconnecting = "再接続しています…";
@@ -46,6 +49,131 @@ namespace Atlas.Presentation.Battle
         {
             return $"{Owner(isSelf)}{pachimonName}は 行動できなかった!";
         }
+
+        public static string StatChanged(bool isSelf, string pachimonName, BattleStat stat, int requested, int applied)
+        {
+            var subject = $"{Owner(isSelf)}{pachimonName}の {StatName(stat)}";
+            if (applied == 0)
+            {
+                return $"{subject}は これ以上 {(requested > 0 ? "上がらない" : "下がらない")}!";
+            }
+
+            var change = applied switch
+            {
+                1 => "上がった",
+                2 => "ぐーんと 上がった",
+                > 2 => "ぐぐーんと 上がった",
+                -1 => "下がった",
+                -2 => "がくっと 下がった",
+                _ => "がくーんと 下がった",
+            };
+            return $"{subject}が {change}!";
+        }
+
+        public static string StatsReset(bool isSelf, string pachimonName)
+        {
+            return $"{Owner(isSelf)}{pachimonName}の 能力変化が 消えた!";
+        }
+
+        public static string StatusInflicted(bool isSelf, string pachimonName, StatusCondition status)
+        {
+            var subject = $"{Owner(isSelf)}{pachimonName}は ";
+            return status switch
+            {
+                StatusCondition.Burn => subject + "やけどを 負った!",
+                StatusCondition.Paralysis => subject + "まひした!",
+                StatusCondition.Poison => subject + "どくを 浴びた!",
+                StatusCondition.BadPoison => subject + "もうどくを 浴びた!",
+                StatusCondition.Sleep => subject + "眠ってしまった!",
+                StatusCondition.Freeze => subject + "凍りついた!",
+                _ => null,
+            };
+        }
+
+        public static string StatusCured(bool isSelf, string pachimonName, StatusCondition status)
+        {
+            var owner = $"{Owner(isSelf)}{pachimonName}";
+            return status switch
+            {
+                StatusCondition.Sleep => $"{owner}は 目を 覚ました!",
+                StatusCondition.Freeze => $"{owner}の 氷が 溶けた!",
+                StatusCondition.None => null,
+                _ => $"{owner}の 状態異常が 治った!",
+            };
+        }
+
+        // 効いている間の文があるのは、こんらんだけ。
+        public static string VolatileChanged(
+            bool isSelf, string pachimonName, VolatileCondition condition, VolatilePhase phase)
+        {
+            var owner = $"{Owner(isSelf)}{pachimonName}";
+            return (condition, phase) switch
+            {
+                (VolatileCondition.Confusion, VolatilePhase.Started) => $"{owner}は こんらんした!",
+                (VolatileCondition.Confusion, VolatilePhase.Active) => $"{owner}は こんらんしている!",
+                (VolatileCondition.Confusion, VolatilePhase.Ended) => $"{owner}の こんらんが 解けた!",
+                (VolatileCondition.LeechSeed, VolatilePhase.Started) => $"{owner}に 種が 植えつけられた!",
+                (VolatileCondition.LeechSeed, VolatilePhase.Ended) => $"{owner}から 種が 外れた!",
+                (VolatileCondition.Bind, VolatilePhase.Started) => $"{owner}は しめつけられた!",
+                (VolatileCondition.Bind, VolatilePhase.Ended) => $"{owner}は しめつけから 抜け出した!",
+                _ => null,
+            };
+        }
+
+        public static string ActionPrevented(bool isSelf, string pachimonName, ActionPreventionReason reason)
+        {
+            var subject = $"{Owner(isSelf)}{pachimonName}は ";
+            return reason switch
+            {
+                ActionPreventionReason.Sleep => subject + "眠っている…",
+                ActionPreventionReason.Freeze => subject + "凍っていて 動けない!",
+                ActionPreventionReason.Flinch => subject + "ひるんで 動けない!",
+                ActionPreventionReason.Paralysis => subject + "体が しびれて 動けない!",
+                ActionPreventionReason.Recharge => subject + "反動で 動けない!",
+                _ => null,
+            };
+        }
+
+        // 回復する側のやどりぎと、自分が倒れる技などの代償は、HPゲージを動かすだけなのでnull。
+        public static string HpChanged(bool isSelf, string pachimonName, HpChangeCause cause)
+        {
+            var subject = $"{Owner(isSelf)}{pachimonName}は ";
+            return cause switch
+            {
+                HpChangeCause.Burn => subject + "やけどの ダメージを 受けた!",
+                HpChangeCause.Poison => subject + "どくの ダメージを 受けた!",
+                HpChangeCause.LeechSeed => subject + "種に 体力を 吸われた!",
+                HpChangeCause.Bind => subject + "しめつけられて ダメージを 受けた!",
+                HpChangeCause.Confusion => subject + "自分を 攻撃してしまった!",
+                HpChangeCause.Recoil or HpChangeCause.Struggle => subject + "反動を 受けた!",
+                HpChangeCause.Crash => subject + "勢い余って 地面に ぶつかった!",
+                HpChangeCause.Drain => subject + "体力を 吸い取った!",
+                HpChangeCause.Heal => subject + "体力を 回復した!",
+                _ => null,
+            };
+        }
+
+        public static string Protection(bool isSelf, string pachimonName, bool blocked)
+        {
+            return $"{Owner(isSelf)}{pachimonName}は {(blocked ? "攻撃を 防いだ" : "身構えた")}!";
+        }
+
+        public static string MultiHit(int count)
+        {
+            return $"{count}回 当たった!";
+        }
+
+        private static string StatName(BattleStat stat) => stat switch
+        {
+            BattleStat.Attack => "こうげき",
+            BattleStat.Defense => "ぼうぎょ",
+            BattleStat.SpAttack => "とくこう",
+            BattleStat.SpDefense => "とくぼう",
+            BattleStat.Speed => "すばやさ",
+            BattleStat.Accuracy => "命中",
+            BattleStat.Evasion => "回避",
+            _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, null),
+        };
 
         private static string Owner(bool isSelf) => isSelf ? string.Empty : "相手の ";
     }

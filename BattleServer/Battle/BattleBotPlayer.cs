@@ -8,7 +8,7 @@ namespace Atlas.BattleServer.Battle
     // マッチングで相手が見つからなかったプレイヤーの対戦相手。人の接続の代わりに参加者の送り先(Receiver)になり、
     // BattleHubと同じようにBattleCoordinatorのメソッドで選出・行動する(検証・制限時間も人と同じに通る)。
     // 判断には人のクライアントと同じ通知の内容だけを使い、サーバーの盤面(HPの実数・相手の未公開の個体)は見ない。
-    // 選出はパーティからランダム、技はPPが残っているものからランダム、強制交代は生存している先頭の控え。
+    // 選出はパーティからランダム、技はPPが残っているものからランダム(無ければわるあがき)、強制交代は生存している先頭の控え。
     //
     // すぐに送るとボットだと気付かれやすいため、人と同じように間を置いて送る。技・交代は、人が選び始めた時点
     // (両者の準備がそろって制限時間を数え始めた、OnTurnStart)から間を置く。相手の再接続の後もOnTurnStartが届くので、
@@ -53,7 +53,7 @@ namespace Atlas.BattleServer.Battle
                             HandleStart(start);
                             // 演出が無いので、すぐに準備を送る(送らないと、相手は準備待ちの上限まで待たされる)。
                             await coordinator.ReadyForTurnAsync(session, slot);
-                            actionPending = true;
+                            actionPending = !start.PlayersUnableToAct.Contains(selfId);
                             forcedSwitch = false;
                             break;
                         case TurnResultPayload turn:
@@ -61,7 +61,8 @@ namespace Atlas.BattleServer.Battle
                             await coordinator.ReadyForTurnAsync(session, slot);
                             // 相手の強制交代ターンは、相手が交代するまで何も送れない(次のターン結果を待つ)。
                             forcedSwitch = turn.PlayersRequiringForcedSwitch.Contains(selfId);
-                            actionPending = turn.PlayersRequiringForcedSwitch.Length == 0 || forcedSwitch;
+                            actionPending = forcedSwitch
+                                || (turn.PlayersRequiringForcedSwitch.Length == 0 && !turn.PlayersUnableToAct.Contains(selfId));
                             break;
                         case TurnStarted:
                             await ActAsync();
@@ -118,7 +119,7 @@ namespace Atlas.BattleServer.Battle
                         int moveIndex = Array.IndexOf(moveIds[activeIndex], used.MoveId);
                         if (moveIndex >= 0)
                         {
-                            currentPp[activeIndex][moveIndex]--;
+                            currentPp[activeIndex][moveIndex] -= used.PpCost;
                         }
 
                         break;
@@ -147,14 +148,9 @@ namespace Atlas.BattleServer.Battle
                 else
                 {
                     var usable = Enumerable.Range(0, moveIds[activeIndex].Length).Where(i => currentPp[activeIndex][i] > 0).ToList();
-                    if (usable.Count == 0)
-                    {
-                        // 全部の技のPPが尽きたら何もしない(時間切れでスキップになる)。
-                        actionPending = false;
-                        return;
-                    }
-
-                    var moveId = moveIds[activeIndex][usable[Random.Shared.Next(usable.Count)]];
+                    var moveId = usable.Count == 0
+                        ? BattleMoveIds.Struggle
+                        : moveIds[activeIndex][usable[Random.Shared.Next(usable.Count)]];
                     await coordinator.SubmitMoveAsync(session, slot, new MoveRequest(moveId));
                 }
 
