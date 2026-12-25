@@ -4,6 +4,7 @@ namespace Atlas.BattleCore
     {
         Move,
         Switch,
+        Struggle,
     }
 
     // BattleEngine.ProcessTurnへ渡す1プレイヤー分の行動。nullは非行動(タイムアウト等)を表す。
@@ -11,7 +12,7 @@ namespace Atlas.BattleCore
     {
         public ActionKind Kind { get; }
 
-        // Kind == Moveの場合のみ有効。対象パチモンのMoves配列内のインデックス。
+        // Kind == Moveの場合のみ有効。対象パチモンのMoves配列内のインデックス。それ以外は-1。
         public int MoveIndex { get; }
 
         // Kind == Switchの場合のみ有効。交代先のパーティ内インデックス。
@@ -25,6 +26,9 @@ namespace Atlas.BattleCore
         }
 
         public static PlayerAction UseMove(int moveIndex) => new(ActionKind.Move, moveIndex, -1);
+
+        // 技のPPがすべて0のときだけ選べる。
+        public static PlayerAction Struggle() => new(ActionKind.Struggle, -1, -1);
 
         public static PlayerAction SwitchTo(int partySlot) => new(ActionKind.Switch, -1, partySlot);
     }

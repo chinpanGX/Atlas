@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Atlas.Domain;
 using Cysharp.Threading.Tasks;
@@ -69,8 +70,13 @@ namespace Atlas.Presentation.Battle
             return stageView.PlayAppearAsync(isSelf, isSelf ? stateDto.SelfFigure : stateDto.OpponentFigure, cancellation);
         }
 
+        public void RefreshCommands(IReadOnlyList<CommandDto> commands)
+        {
+            commandView.Refresh(commands);
+        }
+
         // HPの変化をゲージが減る(増える)演出で見せ、動き終わるまで待つ。
-        private UniTask RefreshAnimatedAsync(BattleUIStateDto stateDto, CancellationToken cancellation)
+        public UniTask AnimateHpAsync(BattleUIStateDto stateDto, CancellationToken cancellation)
         {
             commandView.Refresh(stateDto.Commands);
             return UniTask.WhenAll(
@@ -90,7 +96,7 @@ namespace Atlas.Presentation.Battle
                 stageView.PlayAttackRecoveryAsync(effect, cancellation),
                 reacts ? stageView.PlayHitAsync(targetIsSelf, HitAmplitude(effect), cancellation) : UniTask.CompletedTask,
                 reacts ? ShakeScreenAsync(effect, cancellation) : UniTask.CompletedTask,
-                RefreshAnimatedAsync(stateDto, cancellation));
+                AnimateHpAsync(stateDto, cancellation));
         }
 
         // 繰り出したパチモンを登場させる。場のパチモンが入れ替わるため、HP等の表示はすぐ反映する。
@@ -107,9 +113,9 @@ namespace Atlas.Presentation.Battle
 
         // 行動(技・交代)の入力可否。行動送信後にターン結果が届くまでの間や、強制交代の選択中は押せなくする。
         // 投了はいつでもできるよう対象外。
-        public void SetCommandsInteractable(bool interactable)
+        public void SetCommandsInteractable(bool interactable, bool canSwitch)
         {
-            commandView.SetInteractable(interactable);
+            commandView.SetInteractable(interactable, canSwitch);
         }
 
         // 新しいターンの入力は「たたかう/こうたい」から始める。メッセージ枠は隠す。

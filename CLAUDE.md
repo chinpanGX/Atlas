@@ -92,9 +92,35 @@ APIサーバー・C#/MagicOnionのバトルサーバーで構成する。この�
 
 - **`develop`に直接pushしない**。`develop`から`feature/<名前>`か`bugfix/<名前>`を切り、`develop`へのPRを作る
 - PRを作る前に`make check`を通す。「未確認: Unity」と出たら、確かめた方法か、未確認であることをPRに書く
-- pushとPRの作成は、そのつど利用者の承認をもらってから行う。マージは利用者が行う
+- pushとPRの作成は、そのつど利用者の承認をもらってから行う。マージは利用者が行う(下の「バトルのPRの例外」を除く)
 - PRを作ったら、`harness:ci-loop`スキルでCIの結果を見る。文書だけの変更では、CIは走らない
 - CIの失敗の原因が`Server/`の手書きのコードなら、Claudeは直さない。原因と直す場所を利用者に伝える
+
+### バトルのPRの例外
+
+変更が次の範囲だけに収まるPRは、push・PRの作成・`develop`へのマージまでを、Claudeが承認を待たずに行う。
+
+- `Shared/BattleCore`・`Shared/BattleContracts`・`BattleServer`
+- 技のマスターデータ(`Shared/master-data`)と、その生成物(`Server/`の生成物を含む)
+- Clientの対戦画面と、対戦の通信
+- 上の変更に関係するwikiと計画の文書
+
+マージする前に、次をすべて確かめる。1つでも欠ければ、マージせずに利用者に聞く。
+
+- Claudeがその作業で作った、`develop`へのPRである
+- 動いたCIがすべて成功している。CIが動く変更なのに、結果が無いままマージしない
+- `make check`が通っている
+- ClientかUnityと共有するC#を変えたなら、`unity recompile --strict`が通っている(CIではUnityを確かめないため)
+
+次のものは、範囲の中でも利用者の承認をもらう。
+
+- 実装計画
+- `Server/`の手書きのコードを含むPR
+- 既存のテストの削除・skip・期待値の変更
+- `main`へのマージ
+
+マージは`gh pr merge --merge`で行う。GitHubの自動マージは使わない。文書だけのPRではCIが動かず、
+CIを必須にするとマージできなくなるため。
 
 ## 作業時の注意
 

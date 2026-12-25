@@ -22,6 +22,10 @@ namespace Atlas.BattleCore
         public PachimonState Active => Party[ActiveIndex];
         public bool AllFainted => Party.All(p => p.IsFainted);
 
+        // しめつけられていても、強制交代とゴーストタイプは交代できる。
+        public bool CanSwitch =>
+            RequiresForcedSwitch || Active.Volatile.BindLeft is null || Active.HasType(ElementType.Ghost);
+
         public BattleSide(IReadOnlyList<PachimonState> party, int activeIndex = 0)
         {
             if (party.Count == 0)
@@ -33,7 +37,7 @@ namespace Atlas.BattleCore
             ActiveIndex = activeIndex;
         }
 
-        internal void SwitchTo(int partySlot)
+        internal void SwitchTo(int partySlot, bool forcedSwitchTurn)
         {
             if (partySlot < 0 || partySlot >= Party.Count)
             {
@@ -45,8 +49,18 @@ namespace Atlas.BattleCore
                 throw new ArgumentException("瀕死のパチモンには交代できません。", nameof(partySlot));
             }
 
+            Active.ResetVolatile();
+            if (Active.Status == StatusCondition.BadPoison)
+            {
+                Active.StatusCount = 0;
+            }
+
             ActiveIndex = partySlot;
             RequiresForcedSwitch = false;
+
+            // 通常のターンに出たときは、そのターンの終わりの加算で0になるようにする。出たターンは数えないため。
+            Active.ResetVolatile();
+            Active.Volatile.TurnsOnField = forcedSwitchTurn ? 0 : -1;
         }
     }
 

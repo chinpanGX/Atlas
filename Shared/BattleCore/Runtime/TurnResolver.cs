@@ -33,22 +33,23 @@ namespace Atlas.BattleCore
             var (sideB, actionB) = actions[1];
 
             bool aFirst;
-            if (actionA.Kind != actionB.Kind)
+            bool aSwitches = actionA.Kind == ActionKind.Switch;
+            if (aSwitches != (actionB.Kind == ActionKind.Switch))
             {
                 // 交代 > 技
-                aFirst = actionA.Kind == ActionKind.Switch;
+                aFirst = aSwitches;
             }
-            else if (actionA.Kind == ActionKind.Switch)
+            else if (aSwitches)
             {
                 // 両者交代: どちらが先でも盤面に影響しないためP1を先とする
                 aFirst = true;
             }
             else
             {
-                int priorityA = state.GetSide(sideA).Active.Moves[actionA.MoveIndex].Priority;
-                int priorityB = state.GetSide(sideB).Active.Moves[actionB.MoveIndex].Priority;
-                int speedA = state.GetSide(sideA).Active.Stats.Speed;
-                int speedB = state.GetSide(sideB).Active.Stats.Speed;
+                int priorityA = BattleEngine.MoveOf(state, sideA, actionA).Priority;
+                int priorityB = BattleEngine.MoveOf(state, sideB, actionB).Priority;
+                int speedA = state.GetSide(sideA).Active.EffectiveSpeed;
+                int speedB = state.GetSide(sideB).Active.EffectiveSpeed;
                 aFirst = priorityA != priorityB ? priorityA > priorityB
                     : speedA != speedB ? speedA > speedB
                     : random.NextInt(0, 1) == 0;
@@ -59,7 +60,9 @@ namespace Atlas.BattleCore
                 : new List<(BattleSideId Side, PlayerAction Action)> { actions[1], actions[0] };
         }
 
-        // 乱数(1〜100) <= move.accuracy なら命中。
-        public static bool RollHit(MoveData move, IRandomSource random) => random.NextInt(1, 100) <= move.Accuracy;
+        // 乱数(1〜100) <= 段階を掛けた命中率 なら命中。
+        // accuracyStageは、使う側の命中の段階から受ける側の回避の段階を引いた値。
+        public static bool RollHit(MoveData move, IRandomSource random, int accuracyStage = 0) =>
+            random.NextInt(1, 100) <= StatStages.ApplyAccuracy(move.Accuracy, accuracyStage);
     }
 }

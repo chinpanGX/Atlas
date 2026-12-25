@@ -9,5 +9,7 @@ namespace Atlas.Presentation.Battle
         public int MaxPp;
         // 場の相手への相性(「バツグン」等)。等倍・変化技・相手が分からないときは空文字。
         public string MatchupText;
+        // PPがすべて無くなったときの技。PPと相性を出さず、いつでも選べる。
+        public bool IsStruggle;
     }
 }

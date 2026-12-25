@@ -239,6 +239,16 @@ namespace Atlas.BattleServer.Battle
                     throw new ReturnStatusException(StatusCode.FailedPrecondition, "forced switch is required");
                 }
 
+                if (move.MoveId == BattleMoveIds.Struggle)
+                {
+                    if (side.Active.CurrentPp.Any(pp => pp > 0))
+                    {
+                        throw new ReturnStatusException(StatusCode.FailedPrecondition, "struggle requires all PP to be used up");
+                    }
+
+                    return new PendingAction(PlayerAction.Struggle(), move.MoveId);
+                }
+
                 var moves = session.Participants[slot]!.Loadouts![side.ActiveIndex].Moves;
                 int moveIndex = moves.ToList().FindIndex(m => m.MoveId == move.MoveId);
                 if (moveIndex < 0)
@@ -263,6 +273,11 @@ namespace Atlas.BattleServer.Battle
                     || partySlot == side.ActiveIndex)
                 {
                     throw new ReturnStatusException(StatusCode.InvalidArgument, $"cannot switch to slot {partySlot}");
+                }
+
+                if (!side.CanSwitch)
+                {
+                    throw new ReturnStatusException(StatusCode.FailedPrecondition, "the active pachimon is bound and cannot switch");
                 }
 
                 return new PendingAction(PlayerAction.SwitchTo(partySlot), null);
@@ -358,7 +373,9 @@ namespace Atlas.BattleServer.Battle
 
                 if (!IsExpectedToAct(session, slot))
                 {
-                    throw new ReturnStatusException(StatusCode.FailedPrecondition, "opponent is choosing a pachimon to switch in");
+                    throw new ReturnStatusException(StatusCode.FailedPrecondition, IsForcedSwitchTurn(session)
+                        ? "opponent is choosing a pachimon to switch in"
+                        : "the active pachimon must recharge");
                 }
 
                 var participant = session.Participants[slot]!;
@@ -414,8 +431,26 @@ namespace Atlas.BattleServer.Battle
         private static bool IsForcedSwitchTurn(BattleSession session) =>
             session.Core!.Player1.RequiresForcedSwitch || session.Core.Player2.RequiresForcedSwitch;
 
-        private static bool IsExpectedToAct(BattleSession session, int slot) =>
-            !IsForcedSwitchTurn(session) || session.Core!.GetSide(ToSideId(slot)).RequiresForcedSwitch;
+        // 通常のターンは、反動で動けない側を待たない。
+        private static bool IsExpectedToAct(BattleSession session, int slot)
+        {
+            var side = session.Core!.GetSide(ToSideId(slot));
+            return IsForcedSwitchTurn(session) ? side.RequiresForcedSwitch : !side.Active.Volatile.MustRecharge;
+        }
+
+        private static string[] PlayersUnableToAct(BattleSession session) =>
+            IsForcedSwitchTurn(session)
+                ? []
+                : PlayerIdsWhere(session, side => side.Active.Volatile.MustRecharge);
+
+        private static string[] PlayersUnableToSwitch(BattleSession session) =>
+            PlayerIdsWhere(session, side => !side.CanSwitch);
+
+        private static string[] PlayerIdsWhere(BattleSession session, Func<BattleSide, bool> predicate) =>
+            Enumerable.Range(0, session.Participants.Length)
+                .Where(i => predicate(session.Core!.GetSide(ToSideId(i))))
+                .Select(i => session.Participants[i]!.PlayerId)
+                .ToArray();
 
         // 行動すべき側の行動が揃った、またはターンタイムアウトした時点で呼ぶ。未提出の側は非行動(null)として扱う。
         // 強制交代ターンの時間切れはここに来ない(StartTurnTimerで倒れた側の敗北にする)。
@@ -460,10 +495,30 @@ namespace Atlas.BattleServer.Battle
                     new TurnResultData(records)));
             }
 
+            var endOfTurn = new List<(BattleSideId Side, object Record)>();
+            foreach (var battleEvent in result.EndOfTurnEvents)
+            {
+                var (sent, record) = ConvertEvent(session, battleEvent, moveId: null);
+                events.Add(sent);
+                endOfTurn.Add((AffectedSide(battleEvent), record));
+            }
+
+            // 送る順は起きた順のまま、記録だけを影響を受けた側ごとにまとめる。
+            foreach (var group in endOfTurn.GroupBy(x => x.Side, x => x.Record))
+            {
+                session.TurnLog.Add(new BattleTurnRecord(
+                    result.TurnNumber,
+                    session.Participants[ToSlot(group.Key)]!.PlayerId,
+                    new TurnActionData("EndOfTurn", null, null),
+                    new TurnResultData(group.ToList())));
+            }
+
             var payload = new TurnResultPayload(
                 result.TurnNumber,
                 result.PlayersRequiringForcedSwitch.Select(s => session.Participants[ToSlot(s)]!.PlayerId).ToArray(),
-                events.ToArray());
+                events.ToArray(),
+                PlayersUnableToAct(session),
+                PlayersUnableToSwitch(session));
             Broadcast(session, r => r.OnTurnResult(payload));
 
             if (result.BattleEnd is { } end)
@@ -484,6 +539,15 @@ namespace Atlas.BattleServer.Battle
             BeginTurn(session);
         }
 
+        // ターン終了時に起きることだけを扱う。
+        private static BattleSideId AffectedSide(BattleEvent battleEvent) => battleEvent switch
+        {
+            HpChangedEvent e => e.Side,
+            FaintedEvent e => e.Side,
+            VolatileChangedEvent e => e.Side,
+            _ => throw new InvalidOperationException($"unknown end of turn event: {battleEvent.GetType().Name}"),
+        };
+
         // 起きたこと1つを、クライアントへ送る形と対戦の記録に残す形にする。
         // 記録は内部用なので、クライアントへ送らないダメージ量とHPの実数も入れる。
         private static (IBattleEventPayload Payload, object Record) ConvertEvent(
@@ -496,8 +560,8 @@ namespace Atlas.BattleServer.Battle
             switch (battleEvent)
             {
                 case MoveUsedEvent e:
-                    return (new MoveUsedPayload(PlayerIdOf(e.Side), moveId!),
-                        new { type = "MoveUsed", playerId = PlayerIdOf(e.Side), moveId });
+                    return (new MoveUsedPayload(PlayerIdOf(e.Side), moveId!, e.PpCost),
+                        new { type = "MoveUsed", playerId = PlayerIdOf(e.Side), moveId, ppCost = e.PpCost });
                 case MoveMissedEvent e:
                     return (new MoveMissedPayload(PlayerIdOf(e.Side)),
                         new { type = "MoveMissed", playerId = PlayerIdOf(e.Side) });
@@ -538,6 +602,55 @@ namespace Atlas.BattleServer.Battle
                 case CouldNotActEvent e:
                     return (new CouldNotActPayload(PlayerIdOf(e.Side)),
                         new { type = "CouldNotAct", playerId = PlayerIdOf(e.Side) });
+                case StatChangedEvent e:
+                    return (new StatChangedPayload(
+                            PlayerIdOf(e.Side), e.PartyIndex, e.Stat, e.Requested, e.Applied, e.Stage),
+                        new
+                        {
+                            type = "StatChanged",
+                            playerId = PlayerIdOf(e.Side),
+                            partyIndex = e.PartyIndex,
+                            stat = e.Stat.ToString(),
+                            requested = e.Requested,
+                            applied = e.Applied,
+                            stage = e.Stage,
+                        });
+                case StatsResetEvent e:
+                    return (new StatsResetPayload(PlayerIdOf(e.Side)),
+                        new { type = "StatsReset", playerId = PlayerIdOf(e.Side) });
+                case StatusInflictedEvent e:
+                    return (new StatusInflictedPayload(PlayerIdOf(e.Side), e.PartyIndex, e.Status),
+                        new { type = "StatusInflicted", playerId = PlayerIdOf(e.Side), partyIndex = e.PartyIndex, status = e.Status.ToString() });
+                case StatusCuredEvent e:
+                    return (new StatusCuredPayload(PlayerIdOf(e.Side), e.PartyIndex, e.Status),
+                        new { type = "StatusCured", playerId = PlayerIdOf(e.Side), partyIndex = e.PartyIndex, status = e.Status.ToString() });
+                case VolatileChangedEvent e:
+                    return (new VolatileChangedPayload(PlayerIdOf(e.Side), e.Condition, e.Phase),
+                        new { type = "VolatileChanged", playerId = PlayerIdOf(e.Side), condition = e.Condition.ToString(), phase = e.Phase.ToString() });
+                case ActionPreventedEvent e:
+                    return (new ActionPreventedPayload(PlayerIdOf(e.Side), e.Reason),
+                        new { type = "ActionPrevented", playerId = PlayerIdOf(e.Side), reason = e.Reason.ToString() });
+                case HpChangedEvent e:
+                    return (new HpChangedPayload(
+                            PlayerIdOf(e.Side), e.PartyIndex, PercentOf(e.Side, e.PartyIndex, e.RemainingHp), e.Cause),
+                        new
+                        {
+                            type = "HpChanged",
+                            playerId = PlayerIdOf(e.Side),
+                            partyIndex = e.PartyIndex,
+                            amount = e.Amount,
+                            remainingHp = e.RemainingHp,
+                            cause = e.Cause.ToString(),
+                        });
+                case MoveFailedEvent e:
+                    return (new MoveFailedPayload(PlayerIdOf(e.Side)),
+                        new { type = "MoveFailed", playerId = PlayerIdOf(e.Side) });
+                case ProtectionEvent e:
+                    return (new ProtectionPayload(PlayerIdOf(e.Side), e.Blocked),
+                        new { type = "Protection", playerId = PlayerIdOf(e.Side), blocked = e.Blocked });
+                case MultiHitEvent e:
+                    return (new MultiHitPayload(PlayerIdOf(e.TargetSide), e.Count),
+                        new { type = "MultiHit", targetPlayerId = PlayerIdOf(e.TargetSide), count = e.Count });
                 default:
                     throw new InvalidOperationException($"unknown battle event: {battleEvent.GetType().Name}");
             }
@@ -668,8 +781,16 @@ namespace Atlas.BattleServer.Battle
             });
         }
 
+        // Gateを取った状態で呼ぶ。
         private void StartTurnTimer(BattleSession session)
         {
+            // 両者とも動けないターンは、入力を待つと止まるため、すぐに解決する。
+            if (!Enumerable.Range(0, session.Participants.Length).Any(i => IsExpectedToAct(session, i)))
+            {
+                ResolveTurn(session);
+                return;
+            }
+
             CancelTurnTimers(session);
             var cts = new CancellationTokenSource();
             session.TurnTimer = cts;
@@ -822,7 +943,9 @@ namespace Atlas.BattleServer.Battle
                 BuildSelfMoves(self, selfSide),
                 playersRequiringForcedSwitch,
                 ActionSubmitted: self.Pending is not null,
-                OpponentDisconnected: !opponent.IsConnected);
+                OpponentDisconnected: !opponent.IsConnected,
+                PlayersUnableToAct(session),
+                PlayersUnableToSwitch(session));
         }
 
         // 自分側の選出各枠の技と残りPP。クライアントはこれを表示・送信する(手元の所持データは使わない)。
@@ -853,7 +976,27 @@ namespace Atlas.BattleServer.Battle
                 slots[i] = new PachimonSlot(revealed, revealed ? ToPachimonBattleState(participant, side, i) : null);
             }
 
-            return new ParticipantSnapshot(participant.PlayerId, slots, side.ActiveIndex);
+            var active = side.Active.Volatile;
+            var volatiles = new List<VolatileCondition>();
+            if (active.ConfusionLeft is not null)
+            {
+                volatiles.Add(VolatileCondition.Confusion);
+            }
+
+            if (active.Seeded)
+            {
+                volatiles.Add(VolatileCondition.LeechSeed);
+            }
+
+            if (active.BindLeft is not null)
+            {
+                volatiles.Add(VolatileCondition.Bind);
+            }
+
+            return new ParticipantSnapshot(
+                participant.PlayerId, slots, side.ActiveIndex,
+                Enum.GetValues<BattleStat>().Select(stat => active.Stages[stat]).ToArray(),
+                volatiles.ToArray());
         }
 
         private static PachimonBattleState ToPachimonBattleState(BattleParticipant participant, BattleSide side, int index)
@@ -863,7 +1006,8 @@ namespace Atlas.BattleServer.Battle
                 participant.SelectedIds![index],
                 participant.Loadouts![index].PachimonId,
                 HpPercent(state.CurrentHp, state.Stats.Hp),
-                state.IsFainted);
+                state.IsFainted,
+                state.Status);
         }
 
         // 0〜100の整数に丸める。生存しているのに0%と表示されないよう、HPが残っていれば最低1にする。

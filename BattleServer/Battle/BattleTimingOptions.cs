@@ -12,7 +12,7 @@ namespace Atlas.BattleServer.Battle
 
         // ターンの制限時間は、両者が演出を流し終えた(ReadyForTurnAsync)時点から数える。準備を送らないクライアントや
         // 演出の遅い端末で対戦が止まらないよう、そろわなくてもこの時間で数え始める。
-        public TimeSpan TurnReadyTimeout { get; set; } = TimeSpan.FromSeconds(15);
+        public TimeSpan TurnReadyTimeout { get; set; } = TimeSpan.FromSeconds(45);
 
         // 「放置」: ターンタイムアウトによる非行動がこの回数連続した側の敗北(Forfeit)。
         public int MaxConsecutiveIdleTurns { get; set; } = 3;
