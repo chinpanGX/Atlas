@@ -64,6 +64,9 @@ namespace Atlas.BattleServer.Internal
                 .ToList();
         }
 
+        public ParticipantStats GetSpeciesStats(int pachimonId) =>
+            LoadoutBuilder.Build(database, new OwnedPachimon(pachimonId, new Battle.EffortValues(0, 0, 0, 0, 0, 0), [])).Stats;
+
         private static Battle.EffortValues ToEffortValues(Atlas.Internal.V1.EffortValues values)
         {
             return new Battle.EffortValues(values.Hp, values.Atk, values.Def, values.Spatk, values.Spdef, values.Speed);

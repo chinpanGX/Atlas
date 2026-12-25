@@ -1,92 +1,1469 @@
 [
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 1,
     "move_id": 76,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 2,
     "move_id": 81,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 3,
     "move_id": 90,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 4,
     "move_id": 95,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 5,
     "move_id": 115,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 6,
     "move_id": 126,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 7,
     "move_id": 182,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 8,
     "move_id": 131,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 9,
     "move_id": 150,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 10,
     "move_id": 162,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 11,
     "move_id": 165,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 12,
     "move_id": 250,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 13,
     "move_id": 68,
-    "param": 1
+    "param": 1,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 14,
     "move_id": 87,
-    "param": 3
+    "param": 3,
+    "stat": 0
   },
   {
+    "chance": 100,
+    "condition": 0,
     "effect": 1,
     "move_effect_id": 15,
     "move_id": 229,
-    "param": 3
+    "param": 3,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 16,
+    "move_id": 66,
+    "param": 1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 24,
+    "move_effect_id": 17,
+    "move_id": 66,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 30,
+    "move_effect_id": 18,
+    "move_id": 67,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 19,
+    "move_id": 69,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 20,
+    "move_id": 70,
+    "param": 33,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 15,
+    "move_effect_id": 21,
+    "move_id": 71,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 22,
+    "move_id": 73,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 19,
+    "move_effect_id": 23,
+    "move_id": 75,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 24,
+    "move_id": 77,
+    "param": -1,
+    "stat": 2
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 25,
+    "move_id": 77,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 12,
+    "move_effect_id": 26,
+    "move_id": 78,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 31,
+    "move_effect_id": 27,
+    "move_id": 79,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 28,
+    "move_id": 80,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 33,
+    "move_effect_id": 29,
+    "move_id": 82,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 20,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 30,
+    "move_id": 83,
+    "param": -1,
+    "stat": 2
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 19,
+    "move_effect_id": 31,
+    "move_id": 84,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 20,
+    "move_effect_id": 32,
+    "move_id": 85,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 33,
+    "move_id": 86,
+    "param": 1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 18,
+    "move_effect_id": 34,
+    "move_id": 87,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 10,
+    "move_effect_id": 35,
+    "move_id": 88,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 20,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 36,
+    "move_id": 96,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 37,
+    "move_id": 98,
+    "param": 33,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 38,
+    "move_id": 99,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 25,
+    "move_effect_id": 39,
+    "move_id": 103,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 32,
+    "move_effect_id": 40,
+    "move_id": 106,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 6,
+    "effect": 2,
+    "move_effect_id": 41,
+    "move_id": 107,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 42,
+    "move_id": 108,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 43,
+    "move_id": 109,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 30,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 44,
+    "move_id": 110,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 45,
+    "move_id": 113,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 20,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 46,
+    "move_id": 114,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 15,
+    "move_effect_id": 47,
+    "move_id": 116,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 18,
+    "move_effect_id": 48,
+    "move_id": 118,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 49,
+    "move_id": 121,
+    "param": 33,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 50,
+    "move_id": 123,
+    "param": 1,
+    "stat": 5
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 51,
+    "move_id": 124,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 52,
+    "move_id": 124,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 53,
+    "move_id": 125,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 54,
+    "move_id": 126,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 55,
+    "move_id": 127,
+    "param": -1,
+    "stat": 2
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 56,
+    "move_id": 128,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 57,
+    "move_id": 128,
+    "param": 33,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 23,
+    "move_effect_id": 58,
+    "move_id": 128,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 59,
+    "move_id": 129,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 34,
+    "move_effect_id": 60,
+    "move_id": 130,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 61,
+    "move_id": 134,
+    "param": -1,
+    "stat": 2
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 62,
+    "move_id": 134,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 10,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 63,
+    "move_id": 135,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 64,
+    "move_id": 135,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 65,
+    "move_id": 136,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 66,
+    "move_id": 137,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 67,
+    "move_id": 138,
+    "param": 25,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 12,
+    "move_effect_id": 68,
+    "move_id": 139,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 69,
+    "move_id": 140,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 70,
+    "move_id": 140,
+    "param": 33,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 71,
+    "move_id": 142,
+    "param": 1,
+    "stat": 2
+  },
+  {
+    "chance": 20,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 72,
+    "move_id": 143,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 20,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 73,
+    "move_id": 144,
+    "param": 1,
+    "stat": 1
+  },
+  {
+    "chance": 30,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 74,
+    "move_id": 145,
+    "param": -1,
+    "stat": 2
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 36,
+    "move_effect_id": 75,
+    "move_id": 148,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 18,
+    "move_effect_id": 76,
+    "move_id": 149,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 16,
+    "move_effect_id": 77,
+    "move_id": 153,
+    "param": 2,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 78,
+    "move_id": 154,
+    "param": -1,
+    "stat": 1
+  },
+  {
+    "chance": 20,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 79,
+    "move_id": 157,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 80,
+    "move_id": 159,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 24,
+    "move_effect_id": 81,
+    "move_id": 159,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 50,
+    "condition": 4,
+    "effect": 2,
+    "move_effect_id": 82,
+    "move_id": 160,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 50,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 83,
+    "move_id": 161,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 29,
+    "move_effect_id": 84,
+    "move_id": 161,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 85,
+    "move_id": 162,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 86,
+    "move_id": 163,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 87,
+    "move_id": 164,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 20,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 88,
+    "move_id": 166,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 89,
+    "move_id": 168,
+    "param": 1,
+    "stat": 2
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 90,
+    "move_id": 169,
+    "param": -1,
+    "stat": 3
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 91,
+    "move_id": 170,
+    "param": -1,
+    "stat": 1
+  },
+  {
+    "chance": 100,
+    "condition": 1,
+    "effect": 4,
+    "move_effect_id": 92,
+    "move_id": 171,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 93,
+    "move_id": 172,
+    "param": -1,
+    "stat": 3
+  },
+  {
+    "chance": 30,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 94,
+    "move_id": 173,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 95,
+    "move_id": 174,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 96,
+    "move_id": 175,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 97,
+    "move_id": 176,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 98,
+    "move_id": 177,
+    "param": -2,
+    "stat": 3
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 15,
+    "move_effect_id": 99,
+    "move_id": 178,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 100,
+    "move_id": 179,
+    "param": -1,
+    "stat": 1
+  },
+  {
+    "chance": 20,
+    "condition": 7,
+    "effect": 2,
+    "move_effect_id": 101,
+    "move_id": 180,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 102,
+    "move_id": 181,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 23,
+    "move_effect_id": 103,
+    "move_id": 181,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 104,
+    "move_id": 184,
+    "param": -1,
+    "stat": 6
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 15,
+    "move_effect_id": 105,
+    "move_id": 186,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 70,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 106,
+    "move_id": 187,
+    "param": 1,
+    "stat": 3
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 107,
+    "move_id": 188,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 10,
+    "move_effect_id": 108,
+    "move_id": 189,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 109,
+    "move_id": 191,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 110,
+    "move_id": 192,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 2,
+    "effect": 2,
+    "move_effect_id": 111,
+    "move_id": 193,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 16,
+    "move_effect_id": 112,
+    "move_id": 195,
+    "param": 2,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 113,
+    "move_id": 197,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 21,
+    "move_effect_id": 114,
+    "move_id": 198,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 115,
+    "move_id": 200,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 20,
+    "condition": 0,
+    "effect": 3,
+    "move_effect_id": 116,
+    "move_id": 204,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 15,
+    "move_effect_id": 117,
+    "move_id": 208,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 10,
+    "move_effect_id": 118,
+    "move_id": 210,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 20,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 119,
+    "move_id": 211,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 10,
+    "move_effect_id": 120,
+    "move_id": 211,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 121,
+    "move_id": 212,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 122,
+    "move_id": 214,
+    "param": -2,
+    "stat": 3
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 15,
+    "move_effect_id": 123,
+    "move_id": 215,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 124,
+    "move_id": 216,
+    "param": -2,
+    "stat": 4
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 8,
+    "move_effect_id": 125,
+    "move_id": 217,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 18,
+    "move_effect_id": 126,
+    "move_id": 217,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 29,
+    "move_effect_id": 127,
+    "move_id": 218,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 128,
+    "move_id": 219,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 3,
+    "effect": 2,
+    "move_effect_id": 129,
+    "move_id": 220,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 10,
+    "move_effect_id": 130,
+    "move_id": 222,
+    "param": 75,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 7,
+    "effect": 4,
+    "move_effect_id": 131,
+    "move_id": 223,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 132,
+    "move_id": 225,
+    "param": -1,
+    "stat": 3
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 14,
+    "move_effect_id": 133,
+    "move_id": 226,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 11,
+    "move_effect_id": 134,
+    "move_id": 227,
+    "param": 50,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 135,
+    "move_id": 228,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 22,
+    "move_effect_id": 136,
+    "move_id": 230,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 6,
+    "effect": 2,
+    "move_effect_id": 137,
+    "move_id": 231,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 6,
+    "effect": 2,
+    "move_effect_id": 138,
+    "move_id": 232,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 28,
+    "move_effect_id": 139,
+    "move_id": 233,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 140,
+    "move_id": 234,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 28,
+    "move_effect_id": 141,
+    "move_id": 234,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 142,
+    "move_id": 235,
+    "param": -1,
+    "stat": 1
+  },
+  {
+    "chance": 20,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 143,
+    "move_id": 236,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 144,
+    "move_id": 237,
+    "param": -1,
+    "stat": 3
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 145,
+    "move_id": 238,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 30,
+    "condition": 0,
+    "effect": 35,
+    "move_effect_id": 146,
+    "move_id": 240,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 147,
+    "move_id": 242,
+    "param": -1,
+    "stat": 2
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 148,
+    "move_id": 243,
+    "param": -2,
+    "stat": 3
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 149,
+    "move_id": 244,
+    "param": -1,
+    "stat": 5
+  },
+  {
+    "chance": 30,
+    "condition": 1,
+    "effect": 2,
+    "move_effect_id": 150,
+    "move_id": 245,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 23,
+    "move_effect_id": 151,
+    "move_id": 245,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 152,
+    "move_id": 246,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 153,
+    "move_id": 247,
+    "param": -1,
+    "stat": 3
+  },
+  {
+    "chance": 20,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 154,
+    "move_id": 248,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 40,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 155,
+    "move_id": 249,
+    "param": -1,
+    "stat": 6
+  },
+  {
+    "chance": 30,
+    "condition": 8,
+    "effect": 2,
+    "move_effect_id": 156,
+    "move_id": 251,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 30,
+    "condition": 7,
+    "effect": 2,
+    "move_effect_id": 157,
+    "move_id": 252,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 18,
+    "move_effect_id": 158,
+    "move_id": 254,
+    "param": 0,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 159,
+    "move_id": 255,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 7,
+    "move_effect_id": 160,
+    "move_id": 256,
+    "param": 1,
+    "stat": 0
+  },
+  {
+    "chance": 10,
+    "condition": 0,
+    "effect": 5,
+    "move_effect_id": 161,
+    "move_id": 259,
+    "param": -1,
+    "stat": 4
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 6,
+    "move_effect_id": 162,
+    "move_id": 260,
+    "param": -2,
+    "stat": 3
+  },
+  {
+    "chance": 100,
+    "condition": 0,
+    "effect": 13,
+    "move_effect_id": 163,
+    "move_id": 261,
+    "param": 50,
+    "stat": 0
   }
 ]

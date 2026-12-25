@@ -1,6 +1,8 @@
 # 技の追加効果マスタ。1行が、1つの技の1つの効果を表す。
 #
-# param: 効果の部品に渡す数。RaiseCriticalStageでは上げる急所ランク(1〜3)。
+# param: 効果の部品に渡す数。急所ランク、能力の段階、割合(%)、回数、威力など、意味はeffectで決まる。
+# chance: 起こる確率(1〜100)。stat: 変える能力。condition: 起こす状態。
+# effectが使わない列は、paramが0、chanceが100、statとconditionがNONE。
 name: move_effects
 input_csv: move_effects_master
 targets: [client]
@@ -15,6 +17,14 @@ fields:
     enum_type: MoveEffectKind
   - name: param
     type: int
+  - name: chance
+    type: int
+  - name: stat
+    type: enum
+    enum_type: BattleStatKind
+  - name: condition
+    type: enum
+    enum_type: MoveConditionKind
 validate:
   unique:
     - move_effect_id

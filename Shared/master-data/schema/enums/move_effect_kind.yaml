@@ -3,3 +3,117 @@ members:
   - id: 1
     key: RaiseCriticalStage
     name: 急所ランク上昇
+  - id: 2
+    key: InflictCondition
+    name: 状態付与
+  - id: 3
+    key: InflictRandomStatus
+    name: ランダム状態付与
+  - id: 4
+    key: InflictConditionIfRaised
+    name: 上昇時状態付与
+  - id: 5
+    key: ChangeTargetStat
+    name: 相手能力変化
+  - id: 6
+    key: ChangeSelfStat
+    name: 自分能力変化
+  - id: 7
+    key: RaiseAllSelfStats
+    name: 自分全能力上昇
+  - id: 8
+    key: ResetTargetStats
+    name: 相手能力リセット
+  - id: 9
+    key: HealSelf
+    name: 自分回復
+  - id: 10
+    key: Drain
+    name: 吸収
+  - id: 11
+    key: Recoil
+    name: 反動
+  - id: 12
+    key: CrashOnMiss
+    name: 失敗時ダメージ
+  - id: 13
+    key: PaySelfHp
+    name: 使用後ダメージ
+  - id: 14
+    key: FaintSelf
+    name: 自分瀕死
+  - id: 15
+    key: Recharge
+    name: 反動行動不能
+  - id: 16
+    key: MultiHit
+    name: 連続攻撃
+  - id: 17
+    key: Protect
+    name: まもる
+  - id: 18
+    key: AlwaysHit
+    name: 必中
+  - id: 19
+    key: IgnoreTargetStages
+    name: 能力変化無視
+  - id: 20
+    key: UseTargetAttack
+    name: 相手攻撃参照
+  - id: 21
+    key: UsePhysicalDefense
+    name: 防御参照
+  - id: 22
+    key: SuperEffectiveOnWater
+    name: みず特効
+  - id: 23
+    key: ThawBoth
+    name: 解凍
+  - id: 24
+    key: ReleaseSelf
+    name: 拘束解除
+  - id: 25
+    key: FirstActionOnly
+    name: 初手限定
+  - id: 26
+    key: FailIfDamaged
+    name: 被弾時失敗
+  - id: 27
+    key: BlockedByTypeImmunity
+    name: 相性無効対象
+  - id: 28
+    key: DoublePowerIfTargetStatus
+    name: 相手状態異常2倍
+  - id: 29
+    key: DoublePowerIfTargetPoisoned
+    name: 相手どく2倍
+  - id: 30
+    key: DoublePowerIfSelfStatus
+    name: 自分状態異常2倍
+  - id: 31
+    key: DoublePowerIfMovingLast
+    name: 後攻2倍
+  - id: 32
+    key: DoublePowerIfDamaged
+    name: 被弾2倍
+  - id: 33
+    key: DoublePowerIfStatLowered
+    name: 能力低下2倍
+  - id: 34
+    key: DoublePowerIfLastFailed
+    name: 失敗後2倍
+  - id: 35
+    key: DoublePowerByChance
+    name: 確率2倍
+  - id: 36
+    key: PowerPerFaintedAlly
+    name: 瀕死数威力上昇
+  - id: 37
+    key: PowerByTargetHp
+    name: 相手HP威力
+  - id: 38
+    key: PowerBySlowness
+    name: 鈍足威力
+  - id: 39
+    key: PowerBySpeed
+    name: 俊足威力

@@ -88,11 +88,12 @@ namespace Atlas.BattleServer.Tests
             IEnumerable<int> Ids(Func<MoveData, bool> predicate) =>
                 moves.Where(m => predicate(m.Data)).Select(m => m.MoveId).Order();
 
-            Assert.Equal([72, 93, 105, 111, 141, 147, 253], Ids(d => d.Priority != 0));
-            Assert.All(Ids(d => d.Priority != 0), id => Assert.Equal(1, moves.Single(m => m.MoveId == id).Data.Priority));
+            Assert.Equal([72, 93, 103, 105, 106, 111, 141, 147, 253], Ids(d => d.Priority != 0));
+            Assert.All(Ids(d => d.Priority != 0), id => Assert.Equal(
+                id switch { 103 => 2, 106 => -4, _ => 1 }, moves.Single(m => m.MoveId == id).Data.Priority));
             Assert.Equal([68, 76, 81, 90, 95, 115, 126, 131, 150, 162, 165, 182, 250], Ids(d => CriticalStage(d) == 1));
             Assert.Equal([87, 229], Ids(d => CriticalStage(d) == 3));
-            Assert.Equal(15, moves.Count(m => m.Data.Effects.Count > 0));
+            Assert.Equal(145, moves.Count(m => m.Data.Effects.Count > 0));
         }
 
         [Theory]

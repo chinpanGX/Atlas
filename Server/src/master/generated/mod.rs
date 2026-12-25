@@ -1,7 +1,9 @@
 // DO NOT EDIT: このファイルは master-data-pipeline によって自動生成されています。
 // 直接編集せず、スプレッドシートまたは schema/ 配下の定義を変更してください。
 
+pub mod battle_stat_kind;
 pub mod move_category;
+pub mod move_condition_kind;
 pub mod move_effect_kind;
 pub mod pachimon_type;
 pub mod rarity;
@@ -18,7 +20,9 @@ pub mod shop_products;
 pub mod starter_party_slots;
 pub mod type_chart;
 
+pub use battle_stat_kind::BattleStatKind;
 pub use move_category::MoveCategory;
+pub use move_condition_kind::MoveConditionKind;
 pub use move_effect_kind::MoveEffectKind;
 pub use pachimon_type::PachimonType;
 pub use rarity::Rarity;

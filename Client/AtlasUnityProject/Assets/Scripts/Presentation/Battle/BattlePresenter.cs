@@ -848,6 +848,9 @@ namespace Atlas.Presentation.Battle
         {
             conditions.Apply(battleEvent);
 
+            // 状態異常と能力変化は、その出来事の文を出すときには変わって見えるようにする。
+            view.RefreshConditions(BuildUiState());
+
             // イベントごとに、PlayerIdが行動した側か技を受けた側かが違う。
             var isSelf = battleEvent.PlayerId == selfPlayerId;
             switch (battleEvent)
@@ -1143,6 +1146,21 @@ namespace Atlas.Presentation.Battle
             };
         }
 
+        private MoveDetailDto BuildMoveDetail(MovesData move)
+        {
+            var effects = database.MoveEffectsDataTable.All
+                .Where(e => e.MoveId == move.MoveId)
+                .OrderBy(e => e.MoveEffectId)
+                .ToArray();
+            return new MoveDetailDto
+            {
+                Name = move.Name,
+                PowerText = MoveDescriptionBuilder.Power(move),
+                AccuracyText = MoveDescriptionBuilder.Accuracy(move, effects),
+                Description = MoveDescriptionBuilder.Build(move, effects),
+            };
+        }
+
         private BattleUIStateDto BuildUiState()
         {
             var selfPachimonId = selfPachimonIdBySlot[selfActiveIndex];
@@ -1161,12 +1179,16 @@ namespace Atlas.Presentation.Battle
                     CurrentHp = selfMaxHp * selfHpPercent / 100,
                     MaxHp = selfMaxHp,
                     CurrentHpGauge = selfHpPercent / 100f,
+                    Status = conditions.Status(selfPlayerId, selfActiveIndex),
+                    ConditionLine = BattleMessageBuilder.ConditionLine(conditions, selfPlayerId),
                 },
                 OpponentInfo = new OpponentInfoDto
                 {
                     PachimonName = opponentName,
                     CurrentHpPercent = opponentHpPercent,
                     CurrentHpGauge = opponentHpPercent / 100f,
+                    Status = conditions.Status(opponentPlayerId, opponentActiveIndex),
+                    ConditionLine = BattleMessageBuilder.ConditionLine(conditions, opponentPlayerId),
                 },
                 SelfFigure = BuildFigure(isSelf: true),
                 OpponentFigure = BuildFigure(isSelf: false),
@@ -1200,6 +1222,7 @@ namespace Atlas.Presentation.Battle
                     CurrentPp = selfCurrentPp[selfActiveIndex][i],
                     MaxPp = selfMoveSets[selfActiveIndex].Moves[i].MaxPp,
                     MatchupText = BuildMatchupText(m),
+                    Detail = BuildMoveDetail(m),
                 })
                 .ToList();
         }

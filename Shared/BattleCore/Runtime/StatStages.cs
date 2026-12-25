@@ -31,6 +31,13 @@ namespace Atlas.BattleCore
             return values[(int)stat] - before;
         }
 
+        internal StatStages Clone()
+        {
+            var copy = new StatStages();
+            values.CopyTo(copy.values, 0);
+            return copy;
+        }
+
         internal static int Apply(int value, int stage) =>
             stage >= 0 ? value * (2 + stage) / 2 : value * 2 / (2 - stage);
 

@@ -1,0 +1,26 @@
+enum: BattleStatKind
+members:
+  - id: 0
+    key: None
+    name: NONE
+  - id: 1
+    key: Attack
+    name: こうげき
+  - id: 2
+    key: Defense
+    name: ぼうぎょ
+  - id: 3
+    key: SpAttack
+    name: とくこう
+  - id: 4
+    key: SpDefense
+    name: とくぼう
+  - id: 5
+    key: Speed
+    name: すばやさ
+  - id: 6
+    key: Accuracy
+    name: 命中
+  - id: 7
+    key: Evasion
+    name: 回避

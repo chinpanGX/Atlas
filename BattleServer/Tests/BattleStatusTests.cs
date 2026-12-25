@@ -336,6 +336,7 @@ namespace Atlas.BattleServer.Tests
             Assert.Equal(BattleEndReason.AllFainted, ra.Ends[0].Reason);
             Assert.Contains(ra.Turns.SelectMany(t => t.Events),
                 x => x is MoveUsedPayload { PlayerId: "pBot", MoveId: BattleMoveIds.Struggle });
+            Assert.Empty(host.Errors);
         }
 
         private static LoadoutMove Attack(string id, int pp = 10, int priority = 0, params IBattleEffect[] effects) =>
@@ -379,6 +380,8 @@ namespace Atlas.BattleServer.Tests
             private readonly DummyParticipantDataSource party = new();
 
             public ITypeChart TypeChart => party.TypeChart;
+
+            public ParticipantStats GetSpeciesStats(int pachimonId) => party.GetSpeciesStats(pachimonId);
 
             public Task<IReadOnlyList<PartyPachimon>> GetPartyAsync(string playerId) => party.GetPartyAsync(playerId);
 

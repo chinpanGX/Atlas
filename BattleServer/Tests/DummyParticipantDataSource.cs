@@ -28,6 +28,8 @@ namespace Atlas.BattleServer.Tests
 
         public ITypeChart TypeChart { get; } = new AllNormalTypeChart();
 
+        public ParticipantStats GetSpeciesStats(int pachimonId) => DummyStats;
+
         public Task<IReadOnlyList<PartyPachimon>> GetPartyAsync(string playerId) =>
             Task.FromResult<IReadOnlyList<PartyPachimon>>(
                 Enumerable.Range(1, PartySize)
