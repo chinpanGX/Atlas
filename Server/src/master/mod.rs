@@ -207,11 +207,14 @@ pub fn validate_shop_products(products: &[ShopProducts]) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// master_data/pachimon.jsonが正しくパースでき、既知の件数分ロードできることを確認する。
+    // 件数はマスターデータの更新で変わるため、固定の数字とは比べない。
+    // 形の違う行が1つでもあればパース全体が失敗するので、空でないことを見れば足りる。
+
+    /// master_data/pachimon.jsonが正しくパースできることを確認する。
     #[test]
     fn test_parse_pachimon_loads_master_data() {
         let pachimon = parse_pachimon(PACHIMON_JSON).expect("パースに成功するはず");
-        assert_eq!(pachimon.len(), 136);
+        assert!(!pachimon.is_empty());
     }
 
     /// 不正なJSONを渡した場合にエラーを返すことを確認する。
@@ -245,28 +248,29 @@ mod tests {
     /// `seed_pachimon_data`経由でも同じデータが取得できることを確認する。
     #[test]
     fn test_seed_pachimon_data_matches_parse() {
-        assert_eq!(seed_pachimon_data().len(), 136);
+        let pachimon = parse_pachimon(PACHIMON_JSON).unwrap();
+        assert_eq!(seed_pachimon_data().len(), pachimon.len());
     }
 
     /// master_data/move_groups.jsonが正しくパースできることを確認する。
     #[test]
     fn test_parse_move_groups_loads_master_data() {
         let move_groups = parse_move_groups(MOVE_GROUPS_JSON).expect("パースに成功するはず");
-        assert_eq!(move_groups.len(), 136);
+        assert!(!move_groups.is_empty());
     }
 
     /// master_data/moves.jsonが正しくパースできることを確認する。
     #[test]
     fn test_parse_moves_loads_master_data() {
         let moves = parse_moves(MOVES_JSON).expect("パースに成功するはず");
-        assert_eq!(moves.len(), 261);
+        assert!(!moves.is_empty());
     }
 
     /// master_data/move_group_moves.jsonが正しくパースできることを確認する。
     #[test]
     fn test_parse_move_group_moves_loads_master_data() {
         let rows = parse_move_group_moves(MOVE_GROUP_MOVES_JSON).expect("パースに成功するはず");
-        assert_eq!(rows.len(), 4403);
+        assert!(!rows.is_empty());
     }
 
     /// move_group_movesの`unique_id`が重複していないことを確認する(マスタデータの整合性検証)。
