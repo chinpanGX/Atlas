@@ -7,7 +7,7 @@ description: パチモンの仮のサムネイル(主タイプの色の円にpac
 
 正式な画像が用意されるまでの仮のサムネイルを作る。生成はUnityエディタ上のEditorスクリプト
 (`Client/AtlasUnityProject/Assets/Scripts/Editor/Thumbnail/PachimonThumbnailGenerator.cs`)が行う。
-文字をプロジェクトのTMPフォントで描くため、Unityエディタが起動している必要がある(Unity CLIの`unity command eval`で呼ぶ。Editor側は`com.unity.pipeline`パッケージが受ける)。
+文字をプロジェクトのTMPフォントで描くため、Unityエディタが起動している必要がある(Unity CLIの`unity command script eval`で呼ぶ。Editor側は`com.unity.pipeline`パッケージが受ける)。
 
 ## 生成物
 
@@ -32,7 +32,7 @@ description: パチモンの仮のサムネイル(主タイプの色の円にpac
 2. 足りないサムネイルを生成して、Addressablesに登録する
 
    ```bash
-   unity command eval --result-only --code 'return Atlas.Editor.Thumbnail.PachimonThumbnailGenerator.GenerateMissing();'
+   unity command script eval 'return Atlas.Editor.Thumbnail.PachimonThumbnailGenerator.GenerateMissing();'
    ```
 
    結果に生成したIDの一覧と、Addressablesのエントリ数が返る。
@@ -52,7 +52,7 @@ Unityのメニュー`Tools > Generate Pachimon Thumbnails`でも同じ処理を�
 差し替え済みのものがある場合は使わない。
 
 ```bash
-unity command eval --result-only --code 'return Atlas.Editor.Thumbnail.PachimonThumbnailGenerator.RegenerateAll();'
+unity command script eval 'return Atlas.Editor.Thumbnail.PachimonThumbnailGenerator.RegenerateAll();'
 ```
 
 ## 注意
