@@ -4,7 +4,7 @@ status: current
 area: root
 related: [overview, index]
 code: [Makefile, scripts/check.sh, scripts/setup-pipeline.sh, Server/Makefile, Server/docker-compose.yml, Server/Dockerfile, BattleServer/Dockerfile, deploy]
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 # 開発環境ガイド
@@ -366,7 +366,7 @@ make errors-gen   # errors.toml → Unity向けのC#のエラーコード(AtlasE
 - Server(Rust)は、ビルドのときに`build.rs`が同じ`.proto`・`errors.toml`から生成する(コミットしない)
 - PATHで先にUnity付属の.NET 8 SDKが見つかるPCでは、`Makefile`が既定で`C:/Program Files/dotnet/dotnet.exe`を使う。
   別の場所なら`local.mk`(コミットしない)に`DOTNET := <パス>`を書く
-- gRPC基盤のタグを上げるときは、`Makefile`の`VOLTECH_TAG`・`Server/Cargo.toml`・Clientの`manifest.json`の3か所をそろえる
+- gRPC基盤のタグを上げるときは、`Makefile`の`VOLTECH_TAG`・`Server/Cargo.toml`・Clientの`manifest.json`・`BattleServer/BattleBot/BattleBot.csproj`の4か所をそろえる
 
 ## 7. PRとCI(GitHub Actions)
 

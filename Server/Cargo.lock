@@ -2652,8 +2652,8 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "voltech-grpc-auth"
-version = "0.6.0"
-source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.6.0#6dedbde68c815bb8fbe952a2ad5ebc0043e8d1f9"
+version = "0.7.0"
+source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.7.0#c1c5d8abf5b33ec0af49342c5ec0fb458ab8f774"
 dependencies = [
  "argon2",
  "http",
@@ -2661,6 +2661,7 @@ dependencies = [
  "prost-types",
  "protox",
  "rand",
+ "sha2 0.11.0",
  "sqlx",
  "tokio",
  "tonic",
@@ -2675,8 +2676,8 @@ dependencies = [
 
 [[package]]
 name = "voltech-grpc-error"
-version = "0.6.0"
-source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.6.0#6dedbde68c815bb8fbe952a2ad5ebc0043e8d1f9"
+version = "0.7.0"
+source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.7.0#c1c5d8abf5b33ec0af49342c5ec0fb458ab8f774"
 dependencies = [
  "tonic",
  "tonic-types",
@@ -2686,8 +2687,8 @@ dependencies = [
 
 [[package]]
 name = "voltech-grpc-error-build"
-version = "0.6.0"
-source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.6.0#6dedbde68c815bb8fbe952a2ad5ebc0043e8d1f9"
+version = "0.7.0"
+source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.7.0#c1c5d8abf5b33ec0af49342c5ec0fb458ab8f774"
 dependencies = [
  "serde",
  "toml",
@@ -2695,8 +2696,8 @@ dependencies = [
 
 [[package]]
 name = "voltech-grpc-log"
-version = "0.6.0"
-source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.6.0#6dedbde68c815bb8fbe952a2ad5ebc0043e8d1f9"
+version = "0.7.0"
+source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.7.0#c1c5d8abf5b33ec0af49342c5ec0fb458ab8f774"
 dependencies = [
  "futures-util",
  "http",
@@ -2714,8 +2715,8 @@ dependencies = [
 
 [[package]]
 name = "voltech-grpc-status"
-version = "0.6.0"
-source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.6.0#6dedbde68c815bb8fbe952a2ad5ebc0043e8d1f9"
+version = "0.7.0"
+source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.7.0#c1c5d8abf5b33ec0af49342c5ec0fb458ab8f774"
 dependencies = [
  "http",
  "jiff",
@@ -2730,8 +2731,8 @@ dependencies = [
 
 [[package]]
 name = "voltech-grpc-transaction"
-version = "0.6.0"
-source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.6.0#6dedbde68c815bb8fbe952a2ad5ebc0043e8d1f9"
+version = "0.7.0"
+source = "git+https://github.com/chinpanGX/VolTech-gRPC?tag=v0.7.0#c1c5d8abf5b33ec0af49342c5ec0fb458ab8f774"
 dependencies = [
  "http",
  "prost",
